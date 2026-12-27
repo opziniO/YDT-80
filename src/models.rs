@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -45,6 +45,7 @@ impl GameMode {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum BadgeId {
     Schooler,
     Season7,
@@ -53,10 +54,23 @@ pub enum BadgeId {
     Badge2026,
     TimedMode,
     Questions1000,
+    ClutchUstasi,
+    CiziksizZafer,
+    BotAvcisi,
+    ArenaSerisi,
+    EightyOfEighty,
+    AlevAldi,
+    SafYetenek,
+    BaglamUstasi,
+    HataAvcisi,
+    KendiMufredati,
+    AkademikZihin,
+    SonSaniyeKurtarisi,
+    Sabahci,
 }
 
 impl BadgeId {
-    pub const ALL: [BadgeId; 7] = [
+    pub const ALL: [BadgeId; 20] = [
         BadgeId::Schooler,
         BadgeId::Season7,
         BadgeId::Season1,
@@ -64,6 +78,19 @@ impl BadgeId {
         BadgeId::Badge2026,
         BadgeId::TimedMode,
         BadgeId::Questions1000,
+        BadgeId::ClutchUstasi,
+        BadgeId::CiziksizZafer,
+        BadgeId::BotAvcisi,
+        BadgeId::ArenaSerisi,
+        BadgeId::EightyOfEighty,
+        BadgeId::AlevAldi,
+        BadgeId::SafYetenek,
+        BadgeId::BaglamUstasi,
+        BadgeId::HataAvcisi,
+        BadgeId::KendiMufredati,
+        BadgeId::AkademikZihin,
+        BadgeId::SonSaniyeKurtarisi,
+        BadgeId::Sabahci,
     ];
 
     pub fn filename(self) -> &'static str {
@@ -75,6 +102,19 @@ impl BadgeId {
             BadgeId::Badge2026 => "2026.png",
             BadgeId::TimedMode => "sureye_karsi.png",
             BadgeId::Questions1000 => "1000_soru.png",
+            BadgeId::ClutchUstasi => "Clutch Ustası.png",
+            BadgeId::CiziksizZafer => "Çiziksiz Zafer.png",
+            BadgeId::BotAvcisi => "Bot Avcısı.png",
+            BadgeId::ArenaSerisi => "Arena Serisi.png",
+            BadgeId::EightyOfEighty => "80'de 80.png",
+            BadgeId::AlevAldi => "Alev Aldı.png",
+            BadgeId::SafYetenek => "Saf Yetenek.png",
+            BadgeId::BaglamUstasi => "Bağlam Ustası.png",
+            BadgeId::HataAvcisi => "Hata Avcısı.png",
+            BadgeId::KendiMufredati => "Kendi Müfredatı.png",
+            BadgeId::AkademikZihin => "Akademik Zihin.png",
+            BadgeId::SonSaniyeKurtarisi => "Son Saniye Kurtarışı.png",
+            BadgeId::Sabahci => "Sabahçı.png",
         }
     }
 
@@ -87,6 +127,19 @@ impl BadgeId {
             BadgeId::Badge2026 => "2026",
             BadgeId::TimedMode => "SÜREYE KARŞI",
             BadgeId::Questions1000 => "1.000 SORU",
+            BadgeId::ClutchUstasi => "CLUTCH USTASI",
+            BadgeId::CiziksizZafer => "ÇİZİKSİZ ZAFER",
+            BadgeId::BotAvcisi => "BOT AVCISI",
+            BadgeId::ArenaSerisi => "ARENA SERİSİ",
+            BadgeId::EightyOfEighty => "80'DE 80",
+            BadgeId::AlevAldi => "ALEV ALDI",
+            BadgeId::SafYetenek => "SAF YETENEK",
+            BadgeId::BaglamUstasi => "BAĞLAM USTASI",
+            BadgeId::HataAvcisi => "HATA AVCISI",
+            BadgeId::KendiMufredati => "KENDİ MÜFREDATI",
+            BadgeId::AkademikZihin => "AKADEMİK ZİHİN",
+            BadgeId::SonSaniyeKurtarisi => "SON SANİYE",
+            BadgeId::Sabahci => "SABAHÇI",
         }
     }
 
@@ -99,6 +152,19 @@ impl BadgeId {
             BadgeId::Badge2026 => "2026 sezonundaki herkese açık.",
             BadgeId::TimedMode => "Süreye Karşı modunda 10 doğru veya 5 seri yap.",
             BadgeId::Questions1000 => "Toplam 1.000 soru çözenlere verilir.",
+            BadgeId::ClutchUstasi => "150 HP altındayken geri dönüp düello kazan.",
+            BadgeId::CiziksizZafer => "Hiç yanlış yapmadan 1000 HP tam canla düello kazan.",
+            BadgeId::BotAvcisi => "Hızlı Pratik modunda botu art arda 5 kez yen.",
+            BadgeId::ArenaSerisi => "Çevrimiçi düellolarda 3 maçlık galibiyet serisi yakala.",
+            BadgeId::EightyOfEighty => "4000+ Elo barajını aş.",
+            BadgeId::AlevAldi => "Üst üste 20 doğru cevap ver.",
+            BadgeId::SafYetenek => "Hiç ipucu açmadan tek oturumda 20 doğru ver.",
+            BadgeId::BaglamUstasi => "Boşluk doldurma modunda toplam 100 doğru yap.",
+            BadgeId::HataAvcisi => "Önceden yanlış yaptığın 50 farklı kelimeyi doğru bil.",
+            BadgeId::KendiMufredati => "Özel liste içe aktar veya en az 25 kelime ekle.",
+            BadgeId::AkademikZihin => "C1/C2 seviyesinde toplam 50 doğru yap.",
+            BadgeId::SonSaniyeKurtarisi => "Kapanma sayacı son 15 sn'deyken DEVAM ET'e bas.",
+            BadgeId::Sabahci => "Saat 08:30'dan önce toplam 10 soru çöz.",
         }
     }
 
@@ -111,6 +177,19 @@ impl BadgeId {
             BadgeId::Badge2026 => "2026",
             BadgeId::TimedMode => "timed",
             BadgeId::Questions1000 => "1000_soru",
+            BadgeId::ClutchUstasi => "clutch_ustasi",
+            BadgeId::CiziksizZafer => "ciziksiz_zafer",
+            BadgeId::BotAvcisi => "bot_avcisi",
+            BadgeId::ArenaSerisi => "arena_serisi",
+            BadgeId::EightyOfEighty => "80de_80",
+            BadgeId::AlevAldi => "alev_aldi",
+            BadgeId::SafYetenek => "saf_yetenek",
+            BadgeId::BaglamUstasi => "baglam_ustasi",
+            BadgeId::HataAvcisi => "hata_avcisi",
+            BadgeId::KendiMufredati => "kendi_mufredati",
+            BadgeId::AkademikZihin => "akademik_zihin",
+            BadgeId::SonSaniyeKurtarisi => "son_saniye_kurtarisi",
+            BadgeId::Sabahci => "sabahci",
         }
     }
 
@@ -122,6 +201,19 @@ impl BadgeId {
             "season_4" | "sezon_4" => BadgeId::Season4,
             "timed" | "sureye_karsi" => BadgeId::TimedMode,
             "1000_soru" | "questions_1000" => BadgeId::Questions1000,
+            "clutch_ustasi" => BadgeId::ClutchUstasi,
+            "ciziksiz_zafer" => BadgeId::CiziksizZafer,
+            "bot_avcisi" => BadgeId::BotAvcisi,
+            "arena_serisi" => BadgeId::ArenaSerisi,
+            "80de_80" => BadgeId::EightyOfEighty,
+            "alev_aldi" => BadgeId::AlevAldi,
+            "saf_yetenek" => BadgeId::SafYetenek,
+            "baglam_ustasi" => BadgeId::BaglamUstasi,
+            "hata_avcisi" => BadgeId::HataAvcisi,
+            "kendi_mufredati" => BadgeId::KendiMufredati,
+            "akademik_zihin" => BadgeId::AkademikZihin,
+            "son_saniye_kurtarisi" => BadgeId::SonSaniyeKurtarisi,
+            "sabahci" => BadgeId::Sabahci,
             _ => BadgeId::Badge2026,
         }
     }
