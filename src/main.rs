@@ -3168,7 +3168,7 @@ impl WordGameApp {
                                 ui.add_space(8.0);
                                 let selected_now = self.save.selected_badge;
                                 let unlocked_snapshot = self.save.unlocked_badges.clone();
-                                let side_by_side = ui.available_width() >= 485.0;
+                                let side_by_side = ui.available_width() >= 540.0;
 
                                 let draw_grid = |ui: &mut egui::Ui,
                                                  app: &WordGameApp,
@@ -3179,7 +3179,7 @@ impl WordGameApp {
                                         .inner_margin(egui::Margin::same(8.0))
                                         .show(ui, |ui| {
                                             ui.vertical(|ui| {
-                                                ui.spacing_mut().item_spacing = Vec2::splat(4.0);
+                                                ui.spacing_mut().item_spacing = Vec2::new(8.0, 8.0);
                                                 for chunk in BadgeId::ALL.chunks(4) {
                                                     ui.horizontal(|ui| {
                                                         for &badge in chunk {
@@ -3188,7 +3188,7 @@ impl WordGameApp {
                                                             let selected = selected_now == badge;
                                                             let (brect, resp) = ui
                                                                 .allocate_exact_size(
-                                                                    Vec2::new(60.0, 64.0),
+                                                                    Vec2::new(72.0, 74.0),
                                                                     egui::Sense::click(),
                                                                 );
                                                             if selected {
@@ -3274,19 +3274,28 @@ impl WordGameApp {
                                                                     ck,
                                                                 );
                                                             }
-                                                            ui.painter().text(
+                                                            let title_col = if unlocked {
+                                                                Color32::from_rgb(20, 22, 26)
+                                                            } else {
+                                                                Color32::from_rgb(150, 152, 160)
+                                                            };
+                                                            let title_clip = Rect::from_min_max(
+                                                                Pos2::new(brect.left() + 2.0, brect.bottom() - 22.0),
+                                                                Pos2::new(brect.right() - 2.0, brect.bottom() - 2.0),
+                                                            );
+                                                            let tg = ui.painter().layout(
+                                                                badge.title().to_string(),
+                                                                FontId::proportional(8.0),
+                                                                title_col,
+                                                                title_clip.width(),
+                                                            );
+                                                            ui.painter().with_clip_rect(title_clip).galley(
                                                                 Pos2::new(
-                                                                    brect.center().x,
-                                                                    brect.bottom() - 8.0,
+                                                                    brect.center().x - tg.size().x * 0.5,
+                                                                    title_clip.center().y - tg.size().y * 0.5,
                                                                 ),
-                                                                Align2::CENTER_CENTER,
-                                                                badge.title(),
-                                                                FontId::proportional(7.5),
-                                                                if unlocked {
-                                                                    Color32::from_rgb(20, 22, 26)
-                                                                } else {
-                                                                    Color32::from_rgb(150, 152, 160)
-                                                                },
+                                                                tg,
+                                                                title_col,
                                                             );
                                                             let tip = if unlocked {
                                                                 format!(
@@ -4893,43 +4902,57 @@ fn draw_crossed_swords(painter: &egui::Painter, center: Pos2, r: f32, color: Col
 
 fn draw_toggle_row(ui: &mut egui::Ui, label: &str, value: &mut bool) -> bool {
     let mut changed = false;
-    ui.horizontal(|ui| {
-        let size = Vec2::new(60.0, 34.0);
-        let label_w = (ui.available_width() - size.x - 12.0).max(120.0);
-        ui.allocate_ui_with_layout(
-            Vec2::new(label_w, size.y),
-            egui::Layout::left_to_right(egui::Align::Center),
-            |ui| {
-                ui.add(
-                    egui::Label::new(
-                        egui::RichText::new(label)
-                            .size(14.5)
-                            .strong()
-                            .color(Color32::from_rgb(16, 18, 22)),
-                    )
-                    .wrap(),
-                );
-            },
-        );
-        let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
-        if resp.clicked() {
-            *value = !*value;
-            changed = true;
-        }
-        let bg = if *value {
-            Color32::from_rgb(24, 214, 18)
-        } else {
-            Color32::from_rgb(190, 192, 198)
-        };
-        ui.painter().rect_filled(rect, Rounding::same(17.0), bg);
-        let cx = if *value {
-            rect.right() - 17.0
-        } else {
-            rect.left() + 17.0
-        };
-        ui.painter()
-            .circle_filled(Pos2::new(cx, rect.center().y), 13.5, Color32::WHITE);
+    let total_w = ui.available_width().max(220.0);
+    let size = Vec2::new(60.0, 34.0);
+    let row_h = 38.0;
+    let (row_rect, _) = ui.allocate_exact_size(Vec2::new(total_w, row_h), egui::Sense::hover());
+
+    // Sol tarafta sabit alan icinde yazi
+    let label_rect = Rect::from_min_max(
+        row_rect.min,
+        Pos2::new((row_rect.right() - size.x - 16.0).max(row_rect.left() + 100.0), row_rect.bottom()),
+    );
+    ui.allocate_ui_at_rect(label_rect, |ui| {
+        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(label)
+                        .size(14.0)
+                        .strong()
+                        .color(Color32::from_rgb(16, 18, 22)),
+                )
+                .wrap(),
+            );
+        });
     });
+
+    // Sag kenara sabitlenmis switch
+    let rect = Rect::from_center_size(
+        Pos2::new(row_rect.right() - size.x * 0.5 - 4.0, row_rect.center().y),
+        size,
+    );
+    let resp = ui.interact(
+        rect,
+        egui::Id::new(format!("toggle_{}", label)),
+        egui::Sense::click(),
+    );
+    if resp.clicked() {
+        *value = !*value;
+        changed = true;
+    }
+    let bg = if *value {
+        Color32::from_rgb(24, 214, 18)
+    } else {
+        Color32::from_rgb(190, 192, 198)
+    };
+    ui.painter().rect_filled(rect, Rounding::same(17.0), bg);
+    let cx = if *value {
+        rect.right() - 17.0
+    } else {
+        rect.left() + 17.0
+    };
+    ui.painter()
+        .circle_filled(Pos2::new(cx, rect.center().y), 13.5, Color32::WHITE);
     changed
 }
 
@@ -4941,7 +4964,7 @@ fn draw_faceit_ring(painter: &egui::Painter, center: Pos2, radius: f32, elo: i32
     painter.add(Shape::circle_stroke(
         center,
         track_r,
-        Stroke::new(3.5, Color32::from_rgb(56, 60, 68)),
+        Stroke::new(3.5_f32, Color32::from_rgb(56, 60, 68)),
     ));
 
     let ring_col = if elo >= 4000 {
@@ -4963,7 +4986,7 @@ fn draw_faceit_ring(painter: &egui::Painter, center: Pos2, radius: f32, elo: i32
             Pos2::new(center.x + a.cos() * track_r, center.y + a.sin() * track_r)
         })
         .collect();
-    painter.add(Shape::line(pts, Stroke::new(4.0, ring_col)));
+    painter.add(Shape::line(pts, Stroke::new(4.0_f32, ring_col)));
 
     let label = if elo >= 4000 {
         "9.5".to_string()
