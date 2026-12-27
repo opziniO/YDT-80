@@ -12,6 +12,10 @@
 [![Rust](https://img.shields.io/badge/Rust-eframe%2Fegui-E34F26?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Pardus](https://img.shields.io/badge/Pardus_ETAP-23%2B-FFCC00?style=for-the-badge&logo=linux&logoColor=black)](https://www.pardus.org.tr/)
 
+<br>
+
+<img src="assets/screenshot.png" alt="YDT 80 Oyun Ekranı" width="85%" style="border-radius: 12px;" />
+
 </div>
 
 ---
@@ -22,7 +26,7 @@
 * **Akıllı Tekrar Algoritması (SM-2):** Yeni kelimeler ve yanlış yapılanlar ağırlıklı olarak tekrar karşına çıkar; seviye koruması sayesinde A1 oyuncusuna B2/C1/C2 kelime gelmez.
 * **Özgün Dereceli Seviye & ELO Sistemi:** 1–10 arası dinamik seviye yapısı ve 4.000+ ELO'da **IELTS 9.5** zirve rütbesi. Seri yaptıkça sorular zorlaşır, doğruluk ve hız performansına göre puan hesaplanır.
 * **1v1 Düello Modu (`1000 HP`):** İster bota karşı pratik yap, ister Firebase üzerinden gerçek zamanlı lobi kurup başka tahtalarla rekabet et.
-* **Çoklu Oyun Modları:** `KARIŞIK`, `ENG → TR`, `TR → ENG`, `BOŞLUK`, `SÜREYE KARŞI` ve sansürlü `?` ipucu sistemi.
+* **Çoklu Oyun Modları:** `KARIŞIK`, `ENG → TR`, `TR → ENG`, `BOŞLUK`, `SÜREYE KARŞI`, `EŞ ANLAM`, `PHRASAL & EDAT`, `SON NEFES` ve `HAFTALIK SINAV`.
 * **Başarım & Vitrin Sistemi:** Kilidi açılan rozetleri profilinde sergile; seçtiğin rozet liderlik tablosunda diğer okullara görünsün.
 * **Pardus Akıllı Tahta Otomasyonu:**
   * Teneffüs zil saatlerine göre otomatik açılış (`systemd --user`).
