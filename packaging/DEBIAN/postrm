@@ -1,0 +1,28 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    remove|purge)
+        for skel_dir in "/etc/skel/Masaüstü" "/etc/skel/Desktop"; do
+            rm -f "$skel_dir/kelime-oyunu.desktop" 2>/dev/null || true
+        done
+
+        if [ -r /etc/passwd ]; then
+            awk -F: '$3 >= 1000 && $3 < 65534 { print $6 }' /etc/passwd | sort -u | while IFS= read -r home_dir; do
+                [ -n "$home_dir" ] && [ -d "$home_dir" ] || continue
+                rm -f "$home_dir/Masaüstü/kelime-oyunu.desktop" "$home_dir/Desktop/kelime-oyunu.desktop" 2>/dev/null || true
+            done
+        fi
+
+        rm -f /etc/polkit-1/localauthority/50-local.d/49-ydt80-poweroff.pkla 2>/dev/null || true
+
+        if command -v update-desktop-database >/dev/null 2>&1; then
+            update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+        fi
+        if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+            gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+        fi
+        ;;
+esac
+
+exit 0

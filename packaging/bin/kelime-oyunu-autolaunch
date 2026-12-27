@@ -1,0 +1,27 @@
+#!/bin/sh
+# YDT 80⭐ teneffus otomatik baslaticisi (coklu kullanici ve X11/Wayland uyumlu)
+
+if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    DISPLAY=":0"
+    export DISPLAY
+fi
+
+if [ -z "${XAUTHORITY:-}" ] && [ -f "$HOME/.Xauthority" ]; then
+    XAUTHORITY="$HOME/.Xauthority"
+    export XAUTHORITY
+fi
+
+if command -v pgrep >/dev/null 2>&1; then
+    if pgrep -u "$(id -u)" -x "kelime-oyunu" >/dev/null 2>&1; then
+        exit 0
+    fi
+fi
+
+LOCK_DIR="${XDG_RUNTIME_DIR:-/tmp}"
+LOCK_FILE="${LOCK_DIR}/kelime-oyunu-$(id -u).lock"
+
+if command -v flock >/dev/null 2>&1; then
+    exec /usr/bin/flock -n "$LOCK_FILE" /usr/bin/kelime-oyunu --auto-launch
+else
+    exec /usr/bin/kelime-oyunu --auto-launch
+fi

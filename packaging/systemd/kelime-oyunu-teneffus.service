@@ -1,0 +1,8 @@
+[Unit]
+Description=YDT 80⭐ Teneffüs Otomatik Açılışı
+After=graphical-session.target
+
+[Service]
+Type=simple
+PassEnvironment=DISPLAY WAYLAND_DISPLAY XAUTHORITY XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS
+ExecStart=/usr/bin/kelime-oyunu-autolaunch

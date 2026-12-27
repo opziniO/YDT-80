@@ -1,0 +1,59 @@
+#!/bin/sh
+set -e
+
+chmod 755 /usr/bin/kelime-oyunu || true
+chmod 755 /usr/bin/kelime-oyunu-autolaunch || true
+
+# Pardus 21 (Debian 11 / polkit < 0.106) icin .pkla uyumlulugu (Pardus 23+ .rules dosyasini kullanir)
+if [ -d /etc/polkit-1/localauthority/50-local.d ]; then
+    cat > /etc/polkit-1/localauthority/50-local.d/49-ydt80-poweroff.pkla <<'EOF'
+[Allow active local users to power off YDT 80 smartboard]
+Identity=unix-user:*
+Action=org.freedesktop.login1.power-off;org.freedesktop.login1.power-off-multiple-sessions
+ResultActive=yes
+ResultAny=no
+ResultInactive=no
+EOF
+    chmod 644 /etc/polkit-1/localauthority/50-local.d/49-ydt80-poweroff.pkla || true
+fi
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+fi
+
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+
+SRC_DESKTOP="/usr/share/applications/kelime-oyunu.desktop"
+if [ -f "$SRC_DESKTOP" ]; then
+    for skel_dir in "/etc/skel/Masaüstü" "/etc/skel/Desktop"; do
+        mkdir -p "$skel_dir" 2>/dev/null || true
+        cp "$SRC_DESKTOP" "$skel_dir/kelime-oyunu.desktop" 2>/dev/null || true
+        chmod 755 "$skel_dir/kelime-oyunu.desktop" 2>/dev/null || true
+    done
+
+    # /etc/passwd uzerinden tum yerel/LDAP kullanicilarinin masaustune kopyala
+    if [ -r /etc/passwd ]; then
+        awk -F: '$3 >= 1000 && $3 < 65534 { print $1 ":" $6 }' /etc/passwd | sort -u | while IFS=: read -r user_name home_dir; do
+            [ -n "$user_name" ] && [ -d "$home_dir" ] || continue
+            user_group=$(id -gn "$user_name" 2>/dev/null || echo "$user_name")
+            for desk in "$home_dir/Masaüstü" "$home_dir/Desktop"; do
+                if [ -d "$desk" ]; then
+                    target="$desk/kelime-oyunu.desktop"
+                    cp "$SRC_DESKTOP" "$target" || continue
+                    chown "$user_name:$user_group" "$target" 2>/dev/null || true
+                    chmod 755 "$target" || true
+                fi
+            done
+        done
+    fi
+fi
+
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl --global enable kelime-oyunu-teneffus.timer >/dev/null 2>&1 || true
+    systemctl try-reload-or-restart polkit >/dev/null 2>&1 || true
+fi
+
+echo "YDT 80⭐ kuruldu!"
+exit 0

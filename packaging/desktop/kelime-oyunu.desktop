@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=YDT 80⭐
+GenericName=YDT 80⭐
+Comment=YDT 80⭐ — Pardus ETAP uyumlu Rust tabanlı Elo sistemli İngilizce kelime oyunu
+TryExec=/usr/bin/kelime-oyunu
+Exec=/usr/bin/kelime-oyunu
+Icon=/usr/share/pixmaps/kelime-oyunu.png
+Terminal=false
+Categories=Education;Game;
+Keywords=ingilizce;kelime;ydt;oyun;tubitak;
+StartupWMClass=kelime-oyunu
+StartupNotify=true
