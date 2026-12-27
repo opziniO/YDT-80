@@ -29,7 +29,14 @@
     "level": 7,
     "cefr": "B2+",
     "example": "Investigators haven't accumulated enough evidence to blame him yet.",
-    "source": "book_s4_p1"
+    "source": "book_s4_p1",
+    "pos": "verb",
+    "synonyms": [
+      "pile up"
+    ],
+    "antonyms": [
+      "disperse"
+    ]
   },
   {
     "en": "activation",
@@ -421,7 +428,11 @@
     "level": 6,
     "cefr": "B2",
     "example": "Quite a few houses collapsed due to the earthquake.",
-    "source": "book_s4_p2"
+    "source": "book_s4_p2",
+    "pos": "verb",
+    "synonyms": [
+      "crumble"
+    ]
   },
   {
     "en": "comfortable",
@@ -805,7 +816,14 @@
     "level": 7,
     "cefr": "B2+",
     "example": "No one would dispute that the national security laws need reforms.",
-    "source": "book_s4_p3"
+    "source": "book_s4_p3",
+    "pos": "noun",
+    "synonyms": [
+      "disagreement"
+    ],
+    "antonyms": [
+      "agreement"
+    ]
   },
   {
     "en": "disruption",
@@ -941,7 +959,14 @@
     "level": 7,
     "cefr": "B2+",
     "example": "This income helps us maintain and enhance the environment of our islands.",
-    "source": "book_s4_p3"
+    "source": "book_s4_p3",
+    "pos": "verb",
+    "synonyms": [
+      "improve"
+    ],
+    "antonyms": [
+      "damage"
+    ]
   },
   {
     "en": "equivalent",
@@ -1053,7 +1078,14 @@
     "level": 8,
     "cefr": "C1",
     "example": "It is not feasible to reduce prices when our costs are increasing.",
-    "source": "book_s4_p3"
+    "source": "book_s4_p3",
+    "pos": "adj",
+    "synonyms": [
+      "viable"
+    ],
+    "antonyms": [
+      "impossible"
+    ]
   },
   {
     "en": "fee",
@@ -1365,7 +1397,14 @@
     "level": 7,
     "cefr": "B2+",
     "example": "We don't want to say anything that could hinder the investigation.",
-    "source": "book_s4_p4"
+    "source": "book_s4_p4",
+    "pos": "verb",
+    "synonyms": [
+      "obstruct"
+    ],
+    "antonyms": [
+      "assist"
+    ]
   },
   {
     "en": "honeymoon",
@@ -1485,7 +1524,14 @@
     "level": 7,
     "cefr": "B2+",
     "example": "The changing of the seasons is an inevitable aspect of climate.",
-    "source": "book_s4_p4"
+    "source": "book_s4_p4",
+    "pos": "adj",
+    "synonyms": [
+      "unavoidable"
+    ],
+    "antonyms": [
+      "preventable"
+    ]
   },
   {
     "en": "inferior",
@@ -1653,7 +1699,14 @@
     "level": 7,
     "cefr": "B2+",
     "example": "The crowd gave the visiting team a hostile reception.",
-    "source": "quiz_sheet"
+    "source": "quiz_sheet",
+    "pos": "adj",
+    "synonyms": [
+      "unfriendly"
+    ],
+    "antonyms": [
+      "welcoming"
+    ]
   },
   {
     "en": "prospect",
@@ -1941,7 +1994,14 @@
     "level": 7,
     "cefr": "B2+",
     "example": "Loud noise can easily trigger an alarm in the museum.",
-    "source": "quiz_sheet"
+    "source": "quiz_sheet",
+    "pos": "verb",
+    "synonyms": [
+      "spark"
+    ],
+    "antonyms": [
+      "prevent"
+    ]
   },
   {
     "en": "glimpse",
@@ -2485,7 +2545,14 @@
     "level": 9,
     "cefr": "C2",
     "example": "The wording of the contract remained dangerously ambiguous.",
-    "source": "bonus_c2"
+    "source": "bonus_c2",
+    "pos": "adj",
+    "synonyms": [
+      "unclear"
+    ],
+    "antonyms": [
+      "obvious"
+    ]
   },
   {
     "en": "scrutinize",
@@ -2517,7 +2584,14 @@
     "level": 9,
     "cefr": "C2",
     "example": "She gave a candid interview about her early failures.",
-    "source": "bonus_c2"
+    "source": "bonus_c2",
+    "pos": "adj",
+    "synonyms": [
+      "frank"
+    ],
+    "antonyms": [
+      "evasive"
+    ]
   },
   {
     "en": "meticulous",
@@ -2942,5 +3016,881 @@
     "cefr": "IELTS 9.5",
     "example": "The young architect was hailed as a daring iconoclast.",
     "source": "bonus_ielts95"
+  },
+  {
+    "en": "abandon",
+    "tr": "terk etmek",
+    "level": 6,
+    "cefr": "B2",
+    "example": "They had to abandon the village after the flood.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "desert"
+    ],
+    "antonyms": [
+      "keep"
+    ]
+  },
+  {
+    "en": "acquire",
+    "tr": "edinmek, kazanmak",
+    "level": 7,
+    "cefr": "B2",
+    "example": "Children acquire language naturally.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "obtain"
+    ],
+    "antonyms": [
+      "lose"
+    ]
+  },
+  {
+    "en": "allocate",
+    "tr": "tahsis etmek",
+    "level": 8,
+    "cefr": "C1",
+    "example": "The council will allocate funds to schools.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "assign"
+    ],
+    "antonyms": [
+      "withhold"
+    ]
+  },
+  {
+    "en": "alter",
+    "tr": "değiştirmek",
+    "level": 6,
+    "cefr": "B2",
+    "example": "We may need to alter our plans.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "modify"
+    ],
+    "antonyms": [
+      "preserve"
+    ]
+  },
+  {
+    "en": "assess",
+    "tr": "değerlendirmek",
+    "level": 7,
+    "cefr": "B2",
+    "example": "Teachers assess progress every term.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "evaluate"
+    ]
+  },
+  {
+    "en": "assist",
+    "tr": "yardım etmek",
+    "level": 5,
+    "cefr": "B1",
+    "example": "Volunteers assist elderly residents.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "help"
+    ],
+    "antonyms": [
+      "hinder"
+    ]
+  },
+  {
+    "en": "conceal",
+    "tr": "gizlemek",
+    "level": 8,
+    "cefr": "C1",
+    "example": "He tried to conceal his disappointment.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "hide"
+    ],
+    "antonyms": [
+      "reveal"
+    ]
+  },
+  {
+    "en": "confirm",
+    "tr": "doğrulamak",
+    "level": 5,
+    "cefr": "B1",
+    "example": "Please confirm your reservation by email.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "verify"
+    ],
+    "antonyms": [
+      "deny"
+    ]
+  },
+  {
+    "en": "consume",
+    "tr": "tüketmek",
+    "level": 6,
+    "cefr": "B2",
+    "example": "Large engines consume a lot of fuel.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "use up"
+    ],
+    "antonyms": [
+      "save"
+    ]
+  },
+  {
+    "en": "demonstrate",
+    "tr": "göstermek, kanıtlamak",
+    "level": 7,
+    "cefr": "B2",
+    "example": "The results demonstrate the value of exercise.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "show"
+    ]
+  },
+  {
+    "en": "deteriorate",
+    "tr": "kötüleşmek",
+    "level": 9,
+    "cefr": "C2",
+    "example": "His health began to deteriorate.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "worsen"
+    ],
+    "antonyms": [
+      "improve"
+    ]
+  },
+  {
+    "en": "diminish",
+    "tr": "azalmak",
+    "level": 8,
+    "cefr": "C1",
+    "example": "The pain will gradually diminish.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "decrease"
+    ],
+    "antonyms": [
+      "increase"
+    ]
+  },
+  {
+    "en": "eliminate",
+    "tr": "ortadan kaldırmak",
+    "level": 7,
+    "cefr": "B2",
+    "example": "We aim to eliminate unnecessary waste.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "remove"
+    ],
+    "antonyms": [
+      "add"
+    ]
+  },
+  {
+    "en": "expand",
+    "tr": "genişlemek",
+    "level": 5,
+    "cefr": "B1",
+    "example": "The company plans to expand abroad.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "enlarge"
+    ],
+    "antonyms": [
+      "shrink"
+    ]
+  },
+  {
+    "en": "forbid",
+    "tr": "yasaklamak",
+    "level": 6,
+    "cefr": "B2",
+    "example": "The rules forbid smoking indoors.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "prohibit"
+    ],
+    "antonyms": [
+      "permit"
+    ]
+  },
+  {
+    "en": "generate",
+    "tr": "üretmek",
+    "level": 6,
+    "cefr": "B2",
+    "example": "Wind turbines generate electricity.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "produce"
+    ]
+  },
+  {
+    "en": "imitate",
+    "tr": "taklit etmek",
+    "level": 7,
+    "cefr": "B2",
+    "example": "Babies imitate the sounds they hear.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "copy"
+    ]
+  },
+  {
+    "en": "postpone",
+    "tr": "ertelemek",
+    "level": 6,
+    "cefr": "B2",
+    "example": "They decided to postpone the meeting.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "defer"
+    ],
+    "antonyms": [
+      "advance"
+    ]
+  },
+  {
+    "en": "persuade",
+    "tr": "ikna etmek",
+    "level": 6,
+    "cefr": "B2",
+    "example": "She managed to persuade him to stay.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "convince"
+    ],
+    "antonyms": [
+      "discourage"
+    ]
+  },
+  {
+    "en": "predict",
+    "tr": "tahmin etmek",
+    "level": 5,
+    "cefr": "B1",
+    "example": "Scientists cannot predict earthquakes precisely.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "forecast"
+    ]
+  },
+  {
+    "en": "preserve",
+    "tr": "korumak, muhafaza etmek",
+    "level": 7,
+    "cefr": "B2",
+    "example": "We must preserve historic buildings.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "conserve"
+    ],
+    "antonyms": [
+      "destroy"
+    ]
+  },
+  {
+    "en": "reject",
+    "tr": "reddetmek",
+    "level": 5,
+    "cefr": "B1",
+    "example": "The board may reject the proposal.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "refuse"
+    ],
+    "antonyms": [
+      "accept"
+    ]
+  },
+  {
+    "en": "require",
+    "tr": "gerektirmek",
+    "level": 4,
+    "cefr": "B1",
+    "example": "Most plants require sunlight.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "need"
+    ]
+  },
+  {
+    "en": "resemble",
+    "tr": "benzemek",
+    "level": 8,
+    "cefr": "C1",
+    "example": "The twins closely resemble their mother.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "look like"
+    ],
+    "antonyms": [
+      "differ from"
+    ]
+  },
+  {
+    "en": "reveal",
+    "tr": "açığa çıkarmak",
+    "level": 6,
+    "cefr": "B2",
+    "example": "The study may reveal new facts.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "disclose"
+    ],
+    "antonyms": [
+      "conceal"
+    ]
+  },
+  {
+    "en": "seek",
+    "tr": "aramak",
+    "level": 6,
+    "cefr": "B2",
+    "example": "Many graduates seek work in cities.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "search for"
+    ]
+  },
+  {
+    "en": "tolerate",
+    "tr": "katlanmak",
+    "level": 8,
+    "cefr": "C1",
+    "example": "I cannot tolerate that noise.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "endure"
+    ]
+  },
+  {
+    "en": "emerge",
+    "tr": "ortaya çıkmak",
+    "level": 8,
+    "cefr": "C1",
+    "example": "New problems may emerge later.",
+    "source": "ydt_synonym",
+    "pos": "verb",
+    "synonyms": [
+      "appear"
+    ],
+    "antonyms": [
+      "vanish"
+    ]
+  },
+  {
+    "en": "abundant",
+    "tr": "bol",
+    "level": 8,
+    "cefr": "C1",
+    "example": "The region has abundant rainfall.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "plentiful"
+    ],
+    "antonyms": [
+      "scarce"
+    ]
+  },
+  {
+    "en": "accurate",
+    "tr": "doğru, hatasız",
+    "level": 5,
+    "cefr": "B1",
+    "example": "We need accurate measurements.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "precise"
+    ],
+    "antonyms": [
+      "wrong"
+    ]
+  },
+  {
+    "en": "adequate",
+    "tr": "yeterli",
+    "level": 7,
+    "cefr": "B2",
+    "example": "The shelter had adequate food.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "sufficient"
+    ],
+    "antonyms": [
+      "lacking"
+    ]
+  },
+  {
+    "en": "anxious",
+    "tr": "endişeli",
+    "level": 5,
+    "cefr": "B1",
+    "example": "She felt anxious before the exam.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "worried"
+    ],
+    "antonyms": [
+      "calm"
+    ]
+  },
+  {
+    "en": "brief",
+    "tr": "kısa",
+    "level": 5,
+    "cefr": "B1",
+    "example": "He gave a brief explanation.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "short"
+    ],
+    "antonyms": [
+      "lengthy"
+    ]
+  },
+  {
+    "en": "crucial",
+    "tr": "çok önemli",
+    "level": 7,
+    "cefr": "B2",
+    "example": "Sleep is crucial for memory.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "vital"
+    ],
+    "antonyms": [
+      "trivial"
+    ]
+  },
+  {
+    "en": "diverse",
+    "tr": "çeşitli",
+    "level": 7,
+    "cefr": "B2",
+    "example": "The city has a diverse population.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "varied"
+    ],
+    "antonyms": [
+      "uniform"
+    ]
+  },
+  {
+    "en": "evident",
+    "tr": "açık, belli",
+    "level": 8,
+    "cefr": "C1",
+    "example": "It was evident that he was tired.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "obvious"
+    ],
+    "antonyms": [
+      "hidden"
+    ]
+  },
+  {
+    "en": "fragile",
+    "tr": "kırılgan",
+    "level": 6,
+    "cefr": "B2",
+    "example": "The package contains fragile items.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "delicate"
+    ],
+    "antonyms": [
+      "sturdy"
+    ]
+  },
+  {
+    "en": "enormous",
+    "tr": "devasa",
+    "level": 5,
+    "cefr": "B1",
+    "example": "The dam holds an enormous amount of water.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "immense"
+    ],
+    "antonyms": [
+      "tiny"
+    ]
+  },
+  {
+    "en": "harmless",
+    "tr": "zararsız",
+    "level": 4,
+    "cefr": "B1",
+    "example": "Most spiders are harmless.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "innocuous"
+    ],
+    "antonyms": [
+      "dangerous"
+    ]
+  },
+  {
+    "en": "obsolete",
+    "tr": "modası geçmiş",
+    "level": 9,
+    "cefr": "C2",
+    "example": "The software is now obsolete.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "outdated"
+    ],
+    "antonyms": [
+      "modern"
+    ]
+  },
+  {
+    "en": "scarce",
+    "tr": "kıt",
+    "level": 8,
+    "cefr": "C1",
+    "example": "Water is scarce in the desert.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "rare"
+    ],
+    "antonyms": [
+      "abundant"
+    ]
+  },
+  {
+    "en": "reluctant",
+    "tr": "isteksiz",
+    "level": 8,
+    "cefr": "C1",
+    "example": "He was reluctant to admit it.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "unwilling"
+    ],
+    "antonyms": [
+      "eager"
+    ]
+  },
+  {
+    "en": "rigid",
+    "tr": "katı, esnemez",
+    "level": 7,
+    "cefr": "B2",
+    "example": "The school has rigid rules.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "inflexible"
+    ],
+    "antonyms": [
+      "flexible"
+    ]
+  },
+  {
+    "en": "rapid",
+    "tr": "hızlı",
+    "level": 5,
+    "cefr": "B1",
+    "example": "The town saw rapid growth.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "swift"
+    ],
+    "antonyms": [
+      "slow"
+    ]
+  },
+  {
+    "en": "reliable",
+    "tr": "güvenilir",
+    "level": 5,
+    "cefr": "B1",
+    "example": "We need a reliable source.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "dependable"
+    ],
+    "antonyms": [
+      "untrustworthy"
+    ]
+  },
+  {
+    "en": "severe",
+    "tr": "şiddetli",
+    "level": 6,
+    "cefr": "B2",
+    "example": "The area suffered severe damage.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "serious"
+    ],
+    "antonyms": [
+      "mild"
+    ]
+  },
+  {
+    "en": "wealthy",
+    "tr": "zengin",
+    "level": 5,
+    "cefr": "B1",
+    "example": "They live in a wealthy district.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "affluent"
+    ],
+    "antonyms": [
+      "poor"
+    ]
+  },
+  {
+    "en": "tedious",
+    "tr": "sıkıcı",
+    "level": 8,
+    "cefr": "C1",
+    "example": "Copying data is tedious work.",
+    "source": "ydt_synonym",
+    "pos": "adj",
+    "synonyms": [
+      "boring"
+    ],
+    "antonyms": [
+      "exciting"
+    ]
+  },
+  {
+    "en": "advantage",
+    "tr": "avantaj",
+    "level": 4,
+    "cefr": "B1",
+    "example": "Speaking two languages is an advantage.",
+    "source": "ydt_synonym",
+    "pos": "noun",
+    "synonyms": [
+      "benefit"
+    ],
+    "antonyms": [
+      "drawback"
+    ]
+  },
+  {
+    "en": "obstacle",
+    "tr": "engel",
+    "level": 6,
+    "cefr": "B2",
+    "example": "Cost is the main obstacle.",
+    "source": "ydt_synonym",
+    "pos": "noun",
+    "synonyms": [
+      "barrier"
+    ],
+    "antonyms": [
+      "aid"
+    ]
+  },
+  {
+    "en": "purpose",
+    "tr": "amaç",
+    "level": 5,
+    "cefr": "B1",
+    "example": "The purpose of the study is clear.",
+    "source": "ydt_synonym",
+    "pos": "noun",
+    "synonyms": [
+      "aim"
+    ]
+  },
+  {
+    "en": "shortage",
+    "tr": "kıtlık",
+    "level": 7,
+    "cefr": "B2",
+    "example": "There is a shortage of nurses.",
+    "source": "ydt_synonym",
+    "pos": "noun",
+    "synonyms": [
+      "deficit"
+    ],
+    "antonyms": [
+      "surplus"
+    ]
+  },
+  {
+    "en": "consequence",
+    "tr": "sonuç",
+    "level": 7,
+    "cefr": "B2",
+    "example": "Consider every possible consequence.",
+    "source": "ydt_synonym",
+    "pos": "noun",
+    "synonyms": [
+      "outcome"
+    ],
+    "antonyms": [
+      "cause"
+    ]
+  },
+  {
+    "en": "opportunity",
+    "tr": "fırsat",
+    "level": 4,
+    "cefr": "B1",
+    "example": "The job offers an opportunity to travel.",
+    "source": "ydt_synonym",
+    "pos": "noun",
+    "synonyms": [
+      "chance"
+    ]
+  },
+  {
+    "en": "prejudice",
+    "tr": "önyargı",
+    "level": 8,
+    "cefr": "C1",
+    "example": "Education can reduce prejudice.",
+    "source": "ydt_synonym",
+    "pos": "noun",
+    "synonyms": [
+      "bias"
+    ],
+    "antonyms": [
+      "fairness"
+    ]
+  },
+  {
+    "en": "downturn",
+    "tr": "gerileme",
+    "level": 9,
+    "cefr": "C2",
+    "example": "The economic downturn hit small firms.",
+    "source": "ydt_synonym",
+    "pos": "noun",
+    "synonyms": [
+      "decline"
+    ],
+    "antonyms": [
+      "recovery"
+    ]
+  },
+  {
+    "en": "evidence",
+    "tr": "kanıt",
+    "level": 5,
+    "cefr": "B1",
+    "example": "There is no evidence for that claim.",
+    "source": "ydt_synonym",
+    "pos": "noun",
+    "synonyms": [
+      "proof"
+    ]
+  },
+  {
+    "en": "region",
+    "tr": "bölge",
+    "level": 4,
+    "cefr": "B1",
+    "example": "Olives grow in this region.",
+    "source": "ydt_synonym",
+    "pos": "noun",
+    "synonyms": [
+      "area"
+    ]
+  },
+  {
+    "en": "threat",
+    "tr": "tehdit",
+    "level": 5,
+    "cefr": "B1",
+    "example": "Pollution is a threat to wildlife.",
+    "source": "ydt_synonym",
+    "pos": "noun",
+    "synonyms": [
+      "danger"
+    ],
+    "antonyms": [
+      "safety"
+    ]
+  },
+  {
+    "en": "method",
+    "tr": "yöntem",
+    "level": 5,
+    "cefr": "B1",
+    "example": "This method saves time.",
+    "source": "ydt_synonym",
+    "pos": "noun",
+    "synonyms": [
+      "technique"
+    ]
+  },
+  {
+    "en": "ability",
+    "tr": "yetenek",
+    "level": 4,
+    "cefr": "B1",
+    "example": "He has the ability to lead.",
+    "source": "ydt_synonym",
+    "pos": "noun",
+    "synonyms": [
+      "capacity"
+    ],
+    "antonyms": [
+      "inability"
+    ]
   }
 ]

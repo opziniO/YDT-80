@@ -1,6 +1,8 @@
 mod elo;
 mod firebase;
+mod extra_ui;
 mod models;
+mod modes;
 mod sys_integration;
 
 use eframe::egui;
@@ -55,6 +57,7 @@ enum Screen {
 enum LeaderboardTab {
     Schools,
     Global,
+    Weekly,
 }
 
 #[derive(Debug, Clone)]
@@ -251,6 +254,13 @@ struct WordGameApp {
     badge_status: String,
     confirm_reset: bool,
     show_weak_words: bool,
+
+    // Yeni modlar + haftalik siralama
+    extra: Option<extra_ui::ExtraState>,
+    mode_menu_open: bool,
+    weekly_rows: Vec<modes::WeeklyRecord>,
+    weekly_rx: Option<Receiver<extra_ui::WeeklySync>>,
+    weekly_status: String,
 }
 
 impl WordGameApp {
@@ -374,6 +384,11 @@ impl WordGameApp {
             badge_status: String::new(),
             confirm_reset: false,
             show_weak_words: false,
+            extra: None,
+            mode_menu_open: false,
+            weekly_rows: Vec::new(),
+            weekly_rx: None,
+            weekly_status: String::new(),
         };
 
         if app.save.settings.fullscreen {
@@ -528,6 +543,10 @@ impl WordGameApp {
     // ---------------- SOLO SORU MANTIGI ----------------
 
     fn generate_next_question(&mut self) {
+        if self.extra.is_some() {
+            self.next_extra_question();
+            return;
+        }
         let time_limit = if self.save.settings.game_mode == GameMode::Timed {
             Some(timed_seconds_for_elo(self.save.elo))
         } else {
@@ -549,6 +568,10 @@ impl WordGameApp {
     }
 
     fn answer_question(&mut self, chosen: Option<usize>, timed_out: bool) {
+        if self.extra.is_some() {
+            self.answer_extra(chosen);
+            return;
+        }
         let Some(ref mut q) = self.current_q else {
             return;
         };
@@ -646,8 +669,7 @@ impl WordGameApp {
             );
         }
 
-        self.next_q_timer =
-            Some(Instant::now() + Duration::from_millis(if is_correct { 950 } else { 1900 }));
+        self.schedule_next(is_correct);
         self.save_dirty = false;
         save_to_disk(&self.save);
     }
@@ -1845,149 +1867,6 @@ impl WordGameApp {
 
     // ---------------- CIZIM: SOLO OYUN ----------------
 
-    fn draw_game(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        ui.add_space(10.0);
-        ui.horizontal(|ui| {
-            let modes = [
-                GameMode::Mixed,
-                GameMode::EngToTr,
-                GameMode::TrToEng,
-                GameMode::FillBlank,
-                GameMode::Timed,
-            ];
-            let total_w = ui.available_width();
-            let chip_row_w = total_w.min(680.0);
-            ui.add_space(((total_w - chip_row_w) * 0.5).max(0.0));
-            for m in modes {
-                let active = self.save.settings.game_mode == m;
-                let fill = if active {
-                    Color32::from_rgb(245, 196, 26)
-                } else {
-                    Color32::from_rgba_unmultiplied(255, 255, 255, 200)
-                };
-                let txt_col = if active {
-                    Color32::from_rgb(20, 22, 28)
-                } else {
-                    Color32::from_rgb(45, 48, 56)
-                };
-                let b = egui::Button::new(
-                    egui::RichText::new(m.label())
-                        .size(13.0)
-                        .strong()
-                        .color(txt_col),
-                )
-                .fill(fill)
-                .rounding(Rounding::same(16.0));
-                if ui.add(b).clicked() && self.save.settings.game_mode != m {
-                    self.save.settings.game_mode = m;
-                    self.save_now();
-                    self.generate_next_question();
-                }
-            }
-            if self.save.streak >= 2 {
-                ui.add_space(8.0);
-                egui::Frame::none()
-                    .fill(Color32::from_rgba_unmultiplied(255, 130, 20, 230))
-                    .rounding(Rounding::same(14.0))
-                    .inner_margin(egui::Margin::symmetric(10.0, 4.0))
-                    .show(ui, |ui| {
-                        ui.label(
-                            egui::RichText::new(format!("SERİ x{}", self.save.streak))
-                                .size(13.0)
-                                .strong()
-                                .color(Color32::WHITE),
-                        );
-                    });
-            }
-        });
-
-        let Some(q) = self.current_q.clone() else {
-            return;
-        };
-
-        if let Some(limit) = q.time_limit {
-            if q.answered.is_none() && !q.timed_out {
-                let elapsed = q.asked_at.elapsed().as_secs_f32();
-                let remain = (limit - elapsed).max(0.0);
-                let frac = (remain / limit).clamp(0.0, 1.0);
-                draw_timer_bar(ui, frac);
-                if remain <= 0.0 {
-                    self.answer_question(None, true);
-                } else {
-                    ctx.request_repaint_after(Duration::from_millis(120));
-                }
-            }
-        }
-
-        if q.answered.is_none() && !q.timed_out {
-            if ctx.input(|i| i.key_pressed(egui::Key::Num1)) {
-                self.answer_question(Some(0), false);
-            } else if ctx.input(|i| i.key_pressed(egui::Key::Num2)) {
-                self.answer_question(Some(1), false);
-            } else if ctx.input(|i| i.key_pressed(egui::Key::Num3)) {
-                self.answer_question(Some(2), false);
-            } else if ctx.input(|i| i.key_pressed(egui::Key::Num4)) {
-                self.answer_question(Some(3), false);
-            } else if ctx.input(|i| i.key_pressed(egui::Key::H)) {
-                self.toggle_hint();
-            }
-        } else if ctx.input(|i| i.key_pressed(egui::Key::Space) || i.key_pressed(egui::Key::Enter))
-        {
-            self.generate_next_question();
-        }
-
-        ui.add_space(16.0);
-        if draw_question_pill(ui, &q, self.show_hint, "hint_qmark") {
-            self.toggle_hint();
-        }
-
-        if q.answered.is_some() || q.timed_out {
-            ui.add_space(4.0);
-            let delta_str = if q.elo_delta >= 0 {
-                format!("+{} ELO", q.elo_delta)
-            } else {
-                format!("{} ELO", q.elo_delta)
-            };
-            let bg_col = if q.elo_delta >= 0 {
-                Color32::from_rgba_unmultiplied(30, 148, 56, 235)
-            } else {
-                Color32::from_rgba_unmultiplied(210, 42, 46, 235)
-            };
-            ui.vertical_centered(|ui| {
-                egui::Frame::none()
-                    .fill(bg_col)
-                    .rounding(Rounding::same(16.0))
-                    .inner_margin(egui::Margin::symmetric(18.0, 8.0))
-                    .show(ui, |ui| {
-                        ui.label(
-                            egui::RichText::new(format!(
-                                "{}  •  {} = {}  ({})",
-                                delta_str,
-                                q.word.en.to_ascii_uppercase(),
-                                q.word.tr,
-                                q.word.cefr
-                            ))
-                            .size(16.0)
-                            .strong()
-                            .color(Color32::WHITE),
-                        );
-                    });
-            });
-        }
-
-        let bottom_panel_h = (ui.available_height() - 14.0).clamp(150.0, 290.0);
-        let spacer = (ui.available_height() - bottom_panel_h - 10.0).max(8.0);
-        ui.add_space(spacer);
-
-        if let Some(clicked_idx) = draw_answer_grid(ui, &q, bottom_panel_h, "ans_btn_") {
-            if q.answered.is_none() && !q.timed_out {
-                self.answer_question(Some(clicked_idx), false);
-            } else {
-                self.generate_next_question();
-            }
-        }
-    }
-
     fn toggle_hint(&mut self) {
         self.show_hint = !self.show_hint;
         if self.show_hint {
@@ -2959,6 +2838,24 @@ impl WordGameApp {
                             ));
                             self.save_now();
                         }
+                        left.add_space(12.0);
+
+                        if draw_toggle_row(
+                            left,
+                            "ALT TARAF MODU (KISA BOYLU / ERİŞİLEBİLİR YERLEŞİM)",
+                            &mut self.save.settings.bottom_layout_mode,
+                        ) {
+                            self.save_now();
+                        }
+                        left.add_space(12.0);
+
+                        if draw_toggle_row(
+                            left,
+                            "SORU SONRASI DETAY KARTI (EŞ/ZIT ANLAM & İPUCU)",
+                            &mut self.save.settings.show_post_question_detail,
+                        ) {
+                            self.save_now();
+                        }
 
                         left.add_space(14.0);
                         egui::Frame::none()
@@ -3748,8 +3645,7 @@ impl WordGameApp {
                                 level: cefr_to_level(&cefr),
                                 cefr,
                                 example,
-                                source: "custom".to_string(),
-                            }]);
+                                source: "custom".to_string(), ..Default::default() }]);
                             self.custom_en_input.clear();
                             self.custom_tr_input.clear();
                             self.custom_ex_input.clear();
@@ -3908,8 +3804,28 @@ impl WordGameApp {
                     {
                         self.lb_tab = LeaderboardTab::Global;
                     }
+                    let w_active = self.lb_tab == LeaderboardTab::Weekly;
+                    if ui
+                        .add(
+                            egui::Button::new(egui::RichText::new("HAFTALIK SINAV").strong().color(
+                                if w_active { Color32::WHITE } else { Color32::BLACK },
+                            ))
+                            .fill(if w_active {
+                                Color32::from_rgb(19, 104, 206)
+                            } else {
+                                Color32::from_rgb(225, 227, 232)
+                            })
+                            .rounding(Rounding::same(14.0))
+                            .min_size(Vec2::new(150.0, 36.0)),
+                        )
+                        .clicked()
+                    {
+                        self.lb_tab = LeaderboardTab::Weekly;
+                        self.sync_weekly();
+                    }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let syncing = self.sync_rx.is_some();
+                        let syncing = self.sync_rx.is_some()
+                            || (self.lb_tab == LeaderboardTab::Weekly && self.weekly_rx.is_some());
                         if ui
                             .add_enabled(
                                 !syncing,
@@ -3930,7 +3846,11 @@ impl WordGameApp {
                     Color32::from_rgb(138, 106, 30)
                 };
                 ui.label(
-                    egui::RichText::new(&self.lb_status)
+                    egui::RichText::new(if self.lb_tab == LeaderboardTab::Weekly {
+                        &self.weekly_status
+                    } else {
+                        &self.lb_status
+                    })
                         .size(13.0)
                         .color(status_col),
                 );
@@ -3967,16 +3887,18 @@ impl WordGameApp {
                         hp.text(Pos2::new(elo_r, hdr_rect.center().y), Align2::RIGHT_CENTER, "ELO", hdr_font.clone(), hdr_col);
                         hp.text(Pos2::new(ielts_r, hdr_rect.center().y), Align2::RIGHT_CENTER, "IELTS", hdr_font, hdr_col);
                     }
+                    LeaderboardTab::Weekly => extra_ui::weekly_header(&hp, hdr_rect),
                 }
                 ui.add_space(4.0);
 
                 let row_step = match self.lb_tab {
                     LeaderboardTab::Schools => 48.0,
-                    LeaderboardTab::Global => 54.0,
+                    LeaderboardTab::Global | LeaderboardTab::Weekly => 54.0,
                 };
                 let total_rows = match self.lb_tab {
                     LeaderboardTab::Schools => self.lb_schools.len(),
                     LeaderboardTab::Global => self.lb_players.len(),
+                    LeaderboardTab::Weekly => self.weekly_rows.len(),
                 };
                 let scroll_h = ui.available_height().max(120.0);
 
@@ -3993,6 +3915,7 @@ impl WordGameApp {
                     .id_salt(match self.lb_tab {
                         LeaderboardTab::Schools => "lb_scroll_schools",
                         LeaderboardTab::Global => "lb_scroll_global",
+                        LeaderboardTab::Weekly => "lb_scroll_weekly",
                     })
                     .auto_shrink([false, false])
                     .max_height(scroll_h)
@@ -4090,6 +4013,9 @@ impl WordGameApp {
                                         elo_col,
                                     );
                                 }
+                            }
+                            LeaderboardTab::Weekly => {
+                                self.draw_weekly_rows(ui, block_rect, table_w, row_step, row_range);
                             }
                             LeaderboardTab::Global => {
                                 for (local_idx, i) in row_range.enumerate() {
@@ -4197,6 +4123,9 @@ impl WordGameApp {
             });
 
         if want_refresh {
+            if self.lb_tab == LeaderboardTab::Weekly {
+                self.sync_weekly();
+            }
             self.trigger_sync();
         }
     }
@@ -4254,6 +4183,7 @@ impl eframe::App for WordGameApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.load_textures_if_needed(ctx);
         self.poll_sync();
+        self.poll_weekly();
         self.poll_duel_network(ctx);
         self.poll_update_check();
 
@@ -5687,8 +5617,7 @@ fn parse_words_from_txt(content: &str) -> Vec<WordEntry> {
             level: cefr_to_level(&cefr),
             cefr,
             example,
-            source: "custom".to_string(),
-        });
+            source: "custom".to_string(), ..Default::default() });
     }
     out
 }

@@ -4,7 +4,7 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WordEntry {
     pub en: String,
@@ -13,6 +13,14 @@ pub struct WordEntry {
     pub cefr: String,
     pub example: String,
     pub source: String,
+    #[serde(default)]
+    pub pos: String,
+    #[serde(default)]
+    pub synonyms: Vec<String>,
+    #[serde(default)]
+    pub antonyms: Vec<String>,
+    #[serde(default)]
+    pub exam_tip: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -148,6 +156,14 @@ pub struct AppSettings {
     pub fullscreen: bool,
     pub break_times: String,
     pub game_mode: GameMode,
+    #[serde(default)]
+    pub bottom_layout_mode: bool,
+    #[serde(default = "default_true")]
+    pub show_post_question_detail: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl Default for AppSettings {
@@ -159,6 +175,8 @@ impl Default for AppSettings {
             fullscreen: false,
             break_times: "09:10, 10:00, 10:50, 11:40, 12:30, 14:00, 14:50".to_string(),
             game_mode: GameMode::Mixed,
+            bottom_layout_mode: false,
+            show_post_question_detail: true,
         }
     }
 }
@@ -188,6 +206,17 @@ pub struct SaveData {
     pub unlocked_badges: Vec<BadgeId>,
     pub word_stats: HashMap<String, WordStats>,
     pub settings: AppSettings,
+    #[serde(default)]
+    pub sudden_death_best_score: u32,
+    /// Resmi deneme basladigi an kilitlenir (kapatip yeniden deneme olmasin)
+    #[serde(default)]
+    pub weekly_attempt_key: Option<String>,
+    #[serde(default)]
+    pub last_weekly_submitted_key: Option<String>,
+    #[serde(default)]
+    pub weekly_correct: u8,
+    #[serde(default)]
+    pub weekly_time_ms: u32,
 }
 
 impl Default for SaveData {
@@ -219,6 +248,11 @@ impl Default for SaveData {
             unlocked_badges: vec![BadgeId::Badge2026],
             word_stats: HashMap::new(),
             settings: AppSettings::default(),
+            sudden_death_best_score: 0,
+            weekly_attempt_key: None,
+            last_weekly_submitted_key: None,
+            weekly_correct: 0,
+            weekly_time_ms: 0,
         }
     }
 }
