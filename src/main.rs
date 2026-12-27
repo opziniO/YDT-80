@@ -4161,6 +4161,19 @@ impl WordGameApp {
             BadgeId::Badge2026 => (Color32::from_rgb(122, 74, 212), "26"),
             BadgeId::TimedMode => (Color32::from_rgb(38, 148, 52), "T"),
             BadgeId::Questions1000 => (Color32::from_rgb(198, 28, 38), "1K"),
+            BadgeId::ClutchUstasi => (Color32::from_rgb(217, 119, 6), "CLT"),
+            BadgeId::CiziksizZafer => (Color32::from_rgb(16, 185, 129), "100%"),
+            BadgeId::BotAvcisi => (Color32::from_rgb(99, 102, 241), "BOT"),
+            BadgeId::ArenaSerisi => (Color32::from_rgb(239, 68, 68), "ARN"),
+            BadgeId::EightyOfEighty => (Color32::from_rgb(234, 179, 8), "80"),
+            BadgeId::AlevAldi => (Color32::from_rgb(249, 115, 22), "20X"),
+            BadgeId::SafYetenek => (Color32::from_rgb(14, 165, 233), "SAF"),
+            BadgeId::BaglamUstasi => (Color32::from_rgb(20, 184, 166), "BGL"),
+            BadgeId::HataAvcisi => (Color32::from_rgb(244, 63, 94), "HTA"),
+            BadgeId::KendiMufredati => (Color32::from_rgb(139, 92, 246), "TXT"),
+            BadgeId::AkademikZihin => (Color32::from_rgb(59, 130, 246), "C1+"),
+            BadgeId::SonSaniyeKurtarisi => (Color32::from_rgb(220, 38, 38), "15S"),
+            BadgeId::Sabahci => (Color32::from_rgb(245, 158, 11), "SBH"),
         };
         let fill = if unlocked {
             bg
