@@ -1,73 +1,40 @@
-# YDT 80⭐ — Pardus ETAP İngilizce Kelime Oyunu (TÜBİTAK Projesi)
+<div align="center">
 
-Tamamen **Rust (`eframe/egui` + OpenGL `glow`)** ile geliştirilmiş, donanım fark etmeksizin  akıcı çalışan, **okullar arası ve dünya sıralamalı**, **1v1 1000 HP düello modlu**, **teneffüs zamanlayıcılı** ve `.deb` paketiyle tek tıkla kurulabilir İngilizce kelime oyunudur.
+# YDT 80
+
+**Pardus ETAP Akıllı Tahtalar için Yeni Nesil İngilizce Kelime Oyunu**
+
+*Tamamen Rust ile geliştirildi • Sistem fark etmeksizin akıcı şekilde çalışan • 1v1 Düello & Okullar Arası Sıralama*
+
+<br>
+
+[![Son Sürümü İndir](https://img.shields.io/badge/Pardus_.deb_İndir-Son_Sürüm-136CD2?style=for-the-badge&logo=debian&logoColor=white)](https://github.com/opziniO/kelime-oyunu/releases/latest)
+[![Rust](https://img.shields.io/badge/Rust-eframe%2Fegui-E34F26?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![Pardus](https://img.shields.io/badge/Pardus_ETAP-23%2B-FFCC00?style=for-the-badge&logo=linux&logoColor=black)](https://www.pardus.org.tr/)
+
+</div>
 
 ---
 
 ## Öne Çıkan Özellikler
 
-* **Kelime Havuzu (`368` kelime + özel TXT içe aktarma):**
-  * `assets/words.json` içinde A1'den `IELTS 9.5` seviyesine kadar 368 kelime (çift kayıt yok).
-  * **Seviye koruması:** Seviye 1 (A1) oyuncusuna asla B2/C1/C2 kelime çıkmaz.
-  * **Özel Kelimeler (`.txt`):** `kelime ; anlam ; örnek cümle ; B1` biçiminde en fazla 2 MB UTF-8 `.txt` dosyası veya doğrudan metin yapıştırma ile eklenebilir.
-  * **Yeni & Zayıf Kelimeler Pratiği (SM-2 benzeri ağırlık):** Hiç sorulmamış yeni kelimeler (`1.35×`) ve yanlış yapılan kelimeler daha sık tekrar karşımıza çıkar.
-  * Seviye 1–10 (`1450 Elo = Seviye 7`) ve **4.000+ Elo = IELTS 9.5 Efsanesi**.
-  * Seri yaptıkça sorular zorlaşır; Elo yükseldikçe kazanılan puan azalır, yanlışta kesilen puan ağırlaşır.
-* **1v1 Düello Modu (`1000 HP`):**
-  * **Hızlı Pratik (Bot)** veya Firebase üzerinden gerçek zamanlı **çevrimiçi lobi** (ETag / `If-Match` ile çakışma korumalı).
-  * Doğru cevap: `100 HP` + zorluk + hız + seri bonusu hasar; yanlış/süre dolması: `-60 HP`.
-* **Oyun Modları:** `KARIŞIK`, `ENG → TR`, `TR → ENG`, `BOŞLUK`, `SÜREYE KARŞI`
-* **Sansürlü `?` İpucu:** Örnek cümledeki hedef kelime sansürlenir ve cevabın harf iskeleti gösterilir.
-* **Rozet Sistemi (`SEÇİLEN` vitrini dahil):**
-  * `SCHOOLER`, `2026`, `SÜREYE KARŞI`, `1.000 SORU`, `SEZON 1.Sİ`, `SEZON 4.SÜ`, `SEZON 7.Sİ`.
-  * Dokunmatik ekran uyumlu seçim ve anlık durum mesajı; seçilen rozet liderlik tablosu ve Firebase ile eşitlenir.
-* **Ayarlardan Yönetilebilen Pardus Akıllı Tahta Otomasyonu:**
-  * **Bildirimler** (açık/kapalı)
-  * **Teneffüste Otomatik Aç** (`systemd --user` zamanlayıcısı + zil saatleri; kapatıldığında `mask` ile global tetikleme de durdurulur)
-  * **3 dk Hareketsizlikte Tahtayı Kapat** (son 15 sn'de dokunarak iptal edilebilen uyarı; `systemctl`, `loginctl`, `dbus-send`, `gdbus`, masaüstü oturum kapatıcıları ve yerel aktif oturum `polkit` kuralı ile sistemi kapatır, hata olursa `~/.config/kelime-oyunu/poweroff.log` dosyasına yazar)
-  * **GitHub Releases Güncelleme Kontrolü:** `kullanici/repo` ayarlanarak son sürüm ve doğrudan `.deb` indirme bağlantısı kontrol edilebilir.
-* **Dünya & Okullar Arası Sıralama (`≡`) — KVKK Uyumlu:**
-  * İlk açılışta yalnızca **isteğe bağlı anonim takma ad** ve **okul adı** sorulur (gerçek ad, soyad veya doğum tarihi toplanmaz).
-  * Firebase Realtime Database REST API ile arka planda (paylaşılan HTTP bağlantısı ve sanal kaydırmalı tablo ile arayüzü dondurmadan) eşitlenir; ağ yoksa çevrimdışı yerel modda çalışır.
+* **Zengin Kelime Havuzu + Özel `.txt` Desteği:** A1'den IELTS 9.5 seviyesine uzanan temel havuzun yanında, `kelime ; anlam ; örnek cümle ; B1` formatında kendi listeni tek tıkla içe aktarabilirsin.
+* **Akıllı Tekrar Algoritması (SM-2):** Yeni kelimeler ve yanlış yapılanlar ağırlıklı olarak tekrar karşına çıkar; seviye koruması sayesinde A1 oyuncusuna B2/C1/C2 kelime gelmez.
+* **Özgün Dereceli Seviye & ELO Sistemi:** 1–10 arası dinamik seviye yapısı ve 4.000+ ELO'da **IELTS 9.5** zirve rütbesi. Seri yaptıkça sorular zorlaşır, doğruluk ve hız performansına göre puan hesaplanır.
+* **1v1 Düello Modu (`1000 HP`):** İster bota karşı pratik yap, ister Firebase üzerinden gerçek zamanlı lobi kurup başka tahtalarla rekabet et.
+* **Çoklu Oyun Modları:** `KARIŞIK`, `ENG → TR`, `TR → ENG`, `BOŞLUK`, `SÜREYE KARŞI` ve sansürlü `?` ipucu sistemi.
+* **Başarım & Vitrin Sistemi:** Kilidi açılan rozetleri profilinde sergile; seçtiğin rozet liderlik tablosunda diğer okullara görünsün.
+* **Pardus Akıllı Tahta Otomasyonu:**
+  * Teneffüs zil saatlerine göre otomatik açılış (`systemd --user`).
+  * 3 dakika hareketsizlikte tahtayı güvenli kapatma (son 15 sn'de dokunarak iptal edilebilir).
+  * Uygulama içinden GitHub Releases güncelleme kontrolü.
+* **KVKK Uyumlu Sıralama:** Gerçek ad, soyad veya doğum tarihi toplanmaz; sadece anonim takma ad ve okul adı ile okullar arası ve genel sıralama tutulur.
 
 ---
 
-## Klasör Yapısı (Geliştirmek isteyenler için)
+## Hızlı Kurulum (Pardus 23 / Debian 12+)
 
-```text
-YDT 80/
-├── .github/workflows/build-deb.yml          # Tag/push ile otomatik Pardus .deb & Release
-├── Cargo.toml                               # Rust bağımlılıkları (eframe/egui glow, rustls)
-├── assets/
-│   ├── words.json                           # 368 kelimelik temel havuz
-│   ├── firebase_config.json                 # Firebase RTDB URL ayarı
-│   ├── anitkabir.png                        # Arka plan görseli (1920×1080)
-│   ├── icon.png                             # Uygulama ikonu (500×500)
-│   ├── badges/                              # 7 rozet PNG dosyası
-│   └── fonts/FONT_BURAYA_KOY.txt            # İsteğe bağlı özel font rehberi
-├── packaging/
-│   ├── build_deb.sh                         # Lokal .deb oluşturucu
-│   ├── bin/kelime-oyunu-autolaunch          # Tekil pencere & DISPLAY korumalı başlatıcı
-│   ├── desktop/kelime-oyunu.desktop         # Uygulamalar menüsü ve masaüstü kısayolu
-│   ├── polkit/49-ydt80-poweroff.rules       # Yerel aktif oturum için dar kapsamlı kapatma izni
-│   ├── systemd/                             # Teneffüs servis ve timer şablonları
-│   └── DEBIAN/                              # control, postinst, prerm, postrm
-└── src/
-    ├── main.rs                              # Arayüz, düello, ayarlar, güncelleme, idle shutdown
-    ├── models.rs                            # Veri yapıları, atomik kayıt/yükleme
-    ├── elo.rs                               # Elo, seviye, IELTS, rozet ve ağırlıklı seçim
-    ├── firebase.rs                          # Arka plan HTTP senkronizasyonu
-    └── sys_integration.rs                   # systemd --user ve sistem kapatma entegrasyonu
-```
-
----
-
-## Pardus Akıllı Tahtaya Kurulum
+Yukarıdaki **Son Sürümü İndir** butonundan güncel `.deb` paketini indirdikten sonra çift tıklayarak veya terminalden kurabilirsin:
 
 ```bash
-./packaging/build_deb.sh
-sudo apt install ./kelime-oyunu-pardus_1.0.0_amd64.deb
-```
-
-* Grafik sürücüsü kaynaklı siyah ekran olursa test için: `LIBGL_ALWAYS_SOFTWARE=1 kelime-oyunu`
-* GitHub Actions `ubuntu-22.04` (glibc 2.35) kullanır; **Pardus 23 (Debian 12)** ve üstüyle uyumludur. Pardus 21 (Debian 11) için `.deb` dosyasını Debian 11/Pardus 21 makinede `./packaging/build_deb.sh` ile üretebilirsiniz.
+sudo apt install ./kelime-oyunu-pardus_*_amd64.deb
