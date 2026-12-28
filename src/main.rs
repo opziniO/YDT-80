@@ -4306,10 +4306,7 @@ impl eframe::App for WordGameApp {
                         .map(|(_, at)| at.elapsed() >= Duration::from_secs(30))
                         .unwrap_or(true);
                     if should_try {
-                        self.save_now();
-                        if should_try {
-                        self.save_now();
-                        // <-- EKLE
+                        self.save_now();       // <-- EKLE
                         if !self.shutdown_logged {
                             let shutdown_at = unix_secs();
                             let (date_tr, time_tr) = energy_log::tr_date_time(shutdown_at);
@@ -4333,7 +4330,6 @@ impl eframe::App for WordGameApp {
                             }
                             self.shutdown_logged = true;
                         }
-                        match sys_integration::shutdown_system() {
                         match sys_integration::shutdown_system() {
                             Ok(()) => {
                                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -4383,10 +4379,7 @@ impl eframe::App for WordGameApp {
                                     {
                                         self.last_activity = Instant::now();
                                         self.idle_shutdown_err = None;
-                                        self.last_activity = Instant::now();
-                                        self.idle_shutdown_err = None;
                                         self.shutdown_logged = false; // <-- EKLE
-                                    }
                                     }
                                 });
                             });
