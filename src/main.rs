@@ -4,11 +4,7 @@ mod extra_ui;
 mod models;
 mod modes;
 mod sys_integration;
-mod modes;
-mod sys_integration;
 mod energy_log; // <-- EKLE (6. satırdan sonra)
-
-use eframe::egui;
 
 use eframe::egui;
 use egui::{
