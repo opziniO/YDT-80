@@ -204,8 +204,6 @@ struct WordGameApp {
     save_dirty: bool,
     next_q_timer: Option<Instant>,
     idle_shutdown_err: Option<(String, Instant)>,
-    next_q_timer: Option<Instant>,
-    idle_shutdown_err: Option<(String, Instant)>,
     app_started_unix: u64,        // <-- EKLE
     app_started_instant: Instant, // <-- EKLE
     shutdown_logged: bool,        // <-- EKLE
@@ -214,7 +212,6 @@ struct WordGameApp {
     sync_rx: Option<Receiver<SyncResult>>,
 
     // Leaderboard sync
-    sync_rx: Option<Receiver<SyncResult>>,
     lb_players: Vec<PlayerRecord>,
     lb_schools: Vec<SchoolRanking>,
     lb_status: String,
@@ -348,12 +345,9 @@ impl WordGameApp {
             save_dirty: false,
             next_q_timer: None,
             idle_shutdown_err: None,
-            next_q_timer: None,
-            idle_shutdown_err: None,
             app_started_unix: unix_secs(),      // <-- EKLE
             app_started_instant: Instant::now(), // <-- EKLE
             shutdown_logged: false,              // <-- EKLE
-            sync_rx: None,
             sync_rx: None,
             lb_players,
             lb_schools,
