@@ -4,7 +4,6 @@ mod extra_ui;
 mod models;
 mod modes;
 mod sys_integration;
-mod energy_log; // <-- EKLE (6. satırdan sonra)
 
 use eframe::egui;
 use egui::{
@@ -204,14 +203,9 @@ struct WordGameApp {
     save_dirty: bool,
     next_q_timer: Option<Instant>,
     idle_shutdown_err: Option<(String, Instant)>,
-    app_started_unix: u64,        // <-- EKLE
-    app_started_instant: Instant, // <-- EKLE
-    shutdown_logged: bool,        // <-- EKLE
 
     // Leaderboard sync
     sync_rx: Option<Receiver<SyncResult>>,
-
-    // Leaderboard sync
     lb_players: Vec<PlayerRecord>,
     lb_schools: Vec<SchoolRanking>,
     lb_status: String,
@@ -345,9 +339,6 @@ impl WordGameApp {
             save_dirty: false,
             next_q_timer: None,
             idle_shutdown_err: None,
-            app_started_unix: unix_secs(),      // <-- EKLE
-            app_started_instant: Instant::now(), // <-- EKLE
-            shutdown_logged: false,              // <-- EKLE
             sync_rx: None,
             lb_players,
             lb_schools,
@@ -407,9 +398,6 @@ impl WordGameApp {
 
         app.generate_next_question();
         app.trigger_sync();
-        if let Some(base_url) = valid_firebase_url(&app.firebase_cfg) {
-            energy_log::spawn_flush_pending(base_url);
-        }
         app
     }
 
@@ -4280,11 +4268,6 @@ impl eframe::App for WordGameApp {
             if has_activity {
                 self.last_activity = Instant::now();
                 self.idle_shutdown_err = None;
-                if has_activity {
-                self.last_activity = Instant::now();
-                self.idle_shutdown_err = None;
-                self.shutdown_logged = false; // <-- EKLE
-            }
             }
 
             let elapsed = self.last_activity.elapsed().as_secs();
@@ -4296,30 +4279,7 @@ impl eframe::App for WordGameApp {
                         .map(|(_, at)| at.elapsed() >= Duration::from_secs(30))
                         .unwrap_or(true);
                     if should_try {
-                        self.save_now();       // <-- EKLE
-                        if !self.shutdown_logged {
-                            let shutdown_at = unix_secs();
-                            let (date_tr, time_tr) = energy_log::tr_date_time(shutdown_at);
-                            let board_id = energy_log::anonymous_board_id(&self.save.player_id);
-                            let log = energy_log::EnergyLog {
-                                event_id: format!("{}_{}", board_id, shutdown_at),
-                                board_id,
-                                school: self.save.school.trim().chars().take(120).collect(),
-                                opened_at: self.app_started_unix,
-                                shutdown_at,
-                                date_tr,
-                                time_tr,
-                                session_secs: self.app_started_instant.elapsed().as_secs().min(86_400),
-                                idle_secs: elapsed,
-                                system_uptime_secs: energy_log::read_system_uptime_secs(),
-                                reason: "auto_idle".to_string(),
-                                app_version: APP_VERSION.to_string(),
-                            };
-                            if let Some(base_url) = valid_firebase_url(&self.firebase_cfg) {
-                                energy_log::record_and_send_sync(&base_url, log);
-                            }
-                            self.shutdown_logged = true;
-                        }
+                        self.save_now();
                         match sys_integration::shutdown_system() {
                             Ok(()) => {
                                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -4369,7 +4329,6 @@ impl eframe::App for WordGameApp {
                                     {
                                         self.last_activity = Instant::now();
                                         self.idle_shutdown_err = None;
-                                        self.shutdown_logged = false; // <-- EKLE
                                     }
                                 });
                             });
