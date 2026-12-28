@@ -417,14 +417,9 @@ impl WordGameApp {
 
         app.generate_next_question();
         app.trigger_sync();
-        app.generate_next_question();
-        app.trigger_sync();
-        // <-- EKLE
         if let Some(base_url) = valid_firebase_url(&app.firebase_cfg) {
             energy_log::spawn_flush_pending(base_url);
         }
-        app
-    }
         app
     }
 
