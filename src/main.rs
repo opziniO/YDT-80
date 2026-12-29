@@ -3812,28 +3812,24 @@ impl WordGameApp {
                                                      color: Color32,
                                                      track: Color32| {
                                                         ui.horizontal(|ui| {
-                                                            egui::Frame::none()
-                                                                .fill(color)
-                                                                .rounding(Rounding::same(10.0))
-                                                                .inner_margin(
-                                                                    egui::Margin::symmetric(
-                                                                        10.0, 4.0,
-                                                                    ),
-                                                                )
-                                                                .show(ui, |ui| {
-                                                                    ui.set_min_width(48.0);
-                                                                    ui.vertical_centered(|ui| {
-                                                                        ui.label(
-                                                                            egui::RichText::new(
-                                                                                format!("{}", count),
-                                                                            )
-                                                                            .size(20.0)
-                                                                            .strong()
-                                                                            .color(Color32::WHITE),
-                                                                        );
-                                                                    });
-                                                                });
-                                                            ui.add_space(6.0);
+                                                            let (brect, _) = ui
+                                                                .allocate_exact_size(
+                                                                    Vec2::new(66.0, 30.0),
+                                                                    egui::Sense::hover(),
+                                                                );
+                                                            ui.painter().rect_filled(
+                                                                brect,
+                                                                Rounding::same(10.0),
+                                                                color,
+                                                            );
+                                                            ui.painter().text(
+                                                                brect.center(),
+                                                                Align2::CENTER_CENTER,
+                                                                format!("{}", count),
+                                                                FontId::proportional(20.0),
+                                                                Color32::WHITE,
+                                                            );
+                                                            ui.add_space(8.0);
                                                             let (trect, _) = ui
                                                                 .allocate_exact_size(
                                                                     Vec2::new(bar_w, 16.0),
@@ -3920,6 +3916,8 @@ impl WordGameApp {
                                                             12.0, 6.0,
                                                         ))
                                                         .show(ui, |ui| {
+                                                            ui.set_width(116.0);
+                                                            ui.set_max_width(116.0);
                                                             ui.vertical_centered(|ui| {
                                                                 ui.label(
                                                                     egui::RichText::new(
