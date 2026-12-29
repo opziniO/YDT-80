@@ -61,6 +61,47 @@ pub fn read_system_uptime_secs() -> Option<u64> {
         .map(|v| v.max(0.0) as u64)
 }
 
+/// Okul saati penceresi: 08:15 - 15:50 (Turkiye UTC+3)
+pub const SCHOOL_WINDOW_START_SECS: i64 = 8 * 3600 + 15 * 60; // 08:15
+pub const SCHOOL_WINDOW_END_SECS: i64 = 15 * 3600 + 50 * 60; // 15:50
+/// Ortalama Pardus ETAP etkilesimli tahta aktif guc tuketimi (kW)
+pub const BOARD_POWER_KW: f64 = 0.18;
+
+/// Verilen [start_unix, end_unix] araliginin gunluk 08:15-15:50 (UTC+3) penceresiyle
+/// kesisen toplam saniyesini hesaplar. Hafta sonlarini (Cmt/Paz) haric tutar.
+pub fn school_window_overlap_secs(start_unix: u64, end_unix: u64) -> u64 {
+    if end_unix <= start_unix {
+        return 0;
+    }
+    let tr_start = start_unix as i64 + 3 * 3600;
+    let tr_end = end_unix as i64 + 3 * 3600;
+    let first_day = tr_start.div_euclid(86_400);
+    let last_day = tr_end.div_euclid(86_400);
+    // Guvenlik siniri: en fazla son 30 gunu tara
+    let day_from = first_day.max(last_day - 30);
+    let mut total: i64 = 0;
+
+    for day in day_from..=last_day {
+        // 1970-01-01 Persembe (3): 0=Pzt .. 4=Cum, 5=Cmt, 6=Paz
+        let weekday = (day + 3).rem_euclid(7);
+        if weekday >= 5 {
+            continue;
+        }
+        let win_start = day * 86_400 + SCHOOL_WINDOW_START_SECS;
+        let win_end = day * 86_400 + SCHOOL_WINDOW_END_SECS;
+        let ov_start = tr_start.max(win_start);
+        let ov_end = tr_end.min(win_end);
+        if ov_end > ov_start {
+            total += ov_end - ov_start;
+        }
+    }
+    total.max(0) as u64
+}
+
+pub fn secs_to_kwh(secs: u64) -> f64 {
+    (secs as f64 / 3600.0) * BOARD_POWER_KW
+}
+
 /// Howard Hinnant algoritmasi — chrono olmadan UTC+3 tarih/saat
 pub fn tr_date_time(unix_secs: u64) -> (String, String) {
     let tr = unix_secs as i64 + 3 * 3600;
