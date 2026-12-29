@@ -1,4 +1,5 @@
 mod elo;
+mod energy_log;
 mod firebase;
 mod extra_ui;
 mod models;
@@ -199,10 +200,21 @@ struct WordGameApp {
     // Activity & timers
     last_activity: Instant,
     session_tick: Instant,
+    app_started_at: Instant,
+    opened_at_unix: u64,
+    session_event_id: String,
+    energy_shutdown_logged: bool,
+    energy_exit_logged: bool,
     last_save_tick: Instant,
     save_dirty: bool,
     next_q_timer: Option<Instant>,
     idle_shutdown_err: Option<(String, Instant)>,
+
+    // Achievement session trackers
+    session_no_hint_correct: u32,
+    session_used_hint: bool,
+    duel_dropped_low_hp: bool,
+    duel_made_mistake: bool,
 
     // Leaderboard sync
     sync_rx: Option<Receiver<SyncResult>>,
@@ -283,6 +295,11 @@ impl WordGameApp {
             save.name = generate_anon_name();
             save_changed = true;
         }
+        let cw_count = custom_words.len() as u32;
+        if save.custom_words_count != cw_count {
+            save.custom_words_count = cw_count;
+            save_changed = true;
+        }
         // Acilista hak edilmis rozetleri senkronize et ve secili rozeti dogrula
         if !refresh_badges(&mut save).is_empty() {
             save_changed = true;
@@ -296,6 +313,29 @@ impl WordGameApp {
         }
 
         let firebase_cfg = load_firebase_config();
+        let opened_at_unix = unix_secs();
+        let board_id = energy_log::anonymous_board_id(&save.player_id);
+        let session_event_id = format!("{}_{}", opened_at_unix, board_id);
+        if let Some(base_url) = valid_firebase_url(&firebase_cfg) {
+            energy_log::spawn_flush_pending(base_url.clone());
+            let (date_tr, time_tr) = energy_log::tr_date_time(opened_at_unix);
+            let start_log = energy_log::EnergyLog {
+                event_id: session_event_id.clone(),
+                board_id,
+                school: save.school.clone(),
+                opened_at: opened_at_unix,
+                shutdown_at: opened_at_unix,
+                date_tr,
+                time_tr,
+                session_secs: 0,
+                idle_secs: 0,
+                system_uptime_secs: energy_log::read_system_uptime_secs(),
+                reason: "session_start".to_string(),
+                closed_by_app: false,
+                app_version: APP_VERSION.to_string(),
+            };
+            energy_log::spawn_send_async(base_url, start_log);
+        }
         let local_cfg = load_local_config();
         let http_agent = http_agent();
         let duel_history = load_duel_history();
@@ -335,10 +375,19 @@ impl WordGameApp {
             assets_loaded: false,
             last_activity: Instant::now(),
             session_tick: Instant::now(),
+            app_started_at: Instant::now(),
+            opened_at_unix,
+            session_event_id,
+            energy_shutdown_logged: false,
+            energy_exit_logged: false,
             last_save_tick: Instant::now(),
             save_dirty: false,
             next_q_timer: None,
             idle_shutdown_err: None,
+            session_no_hint_correct: 0,
+            session_used_hint: false,
+            duel_dropped_low_hp: false,
+            duel_made_mistake: false,
             sync_rx: None,
             lb_players,
             lb_schools,
@@ -581,6 +630,12 @@ impl WordGameApp {
 
         let is_correct = !timed_out && chosen == Some(q.correct_idx);
         let is_timed_mode = q.time_limit.is_some();
+        let q_mode = q.mode;
+        let q_used_hint = q.used_hint;
+        let q_is_academic = {
+            let c = q.word.cefr.trim().to_ascii_uppercase();
+            c.starts_with("C1") || c.starts_with("C2") || q.word.level >= 8
+        };
 
         let prev_streak = self.save.streak;
         let prev_wrong_streak = self.save.wrong_streak;
@@ -597,9 +652,24 @@ impl WordGameApp {
                     self.save.timed_best_streak = self.save.streak;
                 }
             }
+            if q_mode == GameMode::FillBlank {
+                self.save.fill_blank_correct = self.save.fill_blank_correct.saturating_add(1);
+            }
+            if q_is_academic {
+                self.save.academic_correct = self.save.academic_correct.saturating_add(1);
+            }
+            if !q_used_hint && !self.session_used_hint {
+                self.session_no_hint_correct = self.session_no_hint_correct.saturating_add(1);
+                if self.session_no_hint_correct >= 20 {
+                    self.save.pure_talent_unlocked = true;
+                }
+            }
         } else {
             self.save.streak = 0;
             self.save.wrong_streak += 1;
+        }
+        if is_morning_tr(unix_secs()) {
+            self.save.morning_answered = self.save.morning_answered.saturating_add(1);
         }
 
         let delta = compute_elo_delta(
@@ -810,6 +880,8 @@ impl WordGameApp {
             updated_at: now,
         };
         self.duel_active = Some(lobby);
+        self.duel_dropped_low_hp = false;
+        self.duel_made_mistake = false;
         self.duel_phase = DuelPhase::Playing {
             lobby_id,
             is_bot: true,
@@ -918,9 +990,35 @@ impl WordGameApp {
         let is_correct = !timed_out && chosen == Some(q.correct_idx);
         let word_level = q.word.level;
         let used_hint = q.used_hint;
+        let q_mode = q.mode;
+        let q_is_academic = {
+            let c = q.word.cefr.trim().to_ascii_uppercase();
+            c.starts_with("C1") || c.starts_with("C2") || q.word.level >= 8
+        };
 
         q.answered = chosen.or(Some(usize::MAX));
         q.timed_out = timed_out;
+
+        if !is_correct {
+            self.duel_made_mistake = true;
+        }
+        if is_morning_tr(unix_secs()) {
+            self.save.morning_answered = self.save.morning_answered.saturating_add(1);
+        }
+        if is_correct {
+            if q_mode == GameMode::FillBlank {
+                self.save.fill_blank_correct = self.save.fill_blank_correct.saturating_add(1);
+            }
+            if q_is_academic {
+                self.save.academic_correct = self.save.academic_correct.saturating_add(1);
+            }
+            if !used_hint && !self.session_used_hint {
+                self.session_no_hint_correct = self.session_no_hint_correct.saturating_add(1);
+                if self.session_no_hint_correct >= 20 {
+                    self.save.pure_talent_unlocked = true;
+                }
+            }
+        }
 
         let Some(ref mut lobby) = self.duel_active else {
             return;
@@ -1030,6 +1128,16 @@ impl WordGameApp {
         } else {
             lobby_clone.host_hp
         };
+        if my_hp_now > 0 && my_hp_now < 150 {
+            self.duel_dropped_low_hp = true;
+        }
+        let new_duel_badges = refresh_badges(&mut self.save);
+        for b in new_duel_badges {
+            self.push_toast(
+                format!("ROZET KAZANILDI: {}!", b.title()),
+                Color32::from_rgb(240, 175, 18),
+            );
+        }
 
         if is_bot {
             if opp_hp_now <= 0 || my_hp_now <= 0 {
@@ -1098,6 +1206,9 @@ impl WordGameApp {
             return;
         };
         lobby.updated_at = unix_secs();
+        if lobby.host_hp > 0 && lobby.host_hp < 150 {
+            self.duel_dropped_low_hp = true;
+        }
 
         if lobby.host_hp <= 0 || lobby.guest_hp <= 0 {
             let mut fin = lobby.clone();
@@ -1139,6 +1250,25 @@ impl WordGameApp {
         };
         let won = lobby.winner_id == self.save.player_id;
 
+        if won {
+            if self.duel_dropped_low_hp {
+                self.save.clutch_won = true;
+            }
+            if my_hp >= DUEL_MAX_HP && !self.duel_made_mistake {
+                self.save.flawless_duel_won = true;
+            }
+            if is_bot {
+                self.save.bot_win_streak = self.save.bot_win_streak.saturating_add(1);
+            } else {
+                self.save.online_duel_win_streak =
+                    self.save.online_duel_win_streak.saturating_add(1);
+            }
+        } else if is_bot {
+            self.save.bot_win_streak = 0;
+        } else {
+            self.save.online_duel_win_streak = 0;
+        }
+
         let mut elo_delta = 0;
         if !is_bot && !self.applied_duel_ids.contains(&lobby.lobby_id) {
             self.applied_duel_ids.insert(lobby.lobby_id.clone());
@@ -1148,9 +1278,15 @@ impl WordGameApp {
             if self.save.elo > self.save.peak_elo {
                 self.save.peak_elo = self.save.elo;
             }
-            refresh_badges(&mut self.save);
-            save_to_disk(&self.save);
             self.trigger_sync();
+        }
+        let unlocked = refresh_badges(&mut self.save);
+        save_to_disk(&self.save);
+        for b in unlocked {
+            self.push_toast(
+                format!("ROZET KAZANILDI: {}!", b.title()),
+                Color32::from_rgb(240, 175, 18),
+            );
         }
 
         let entry = DuelHistoryEntry {
@@ -1240,6 +1376,8 @@ impl WordGameApp {
                     self.duel_lobby_busy = false;
                     let id = lobby.lobby_id.clone();
                     self.duel_active = Some(lobby);
+                    self.duel_dropped_low_hp = false;
+                    self.duel_made_mistake = false;
                     self.duel_phase = DuelPhase::Playing {
                         lobby_id: id,
                         is_bot: false,
@@ -1292,6 +1430,8 @@ impl WordGameApp {
                     DuelPhase::Waiting { lobby_id } if lobby.lobby_id == lobby_id => {
                         if lobby.status == "playing" && !lobby.guest_id.is_empty() {
                             self.duel_active = Some(lobby);
+                            self.duel_dropped_low_hp = false;
+                            self.duel_made_mistake = false;
                             self.duel_phase = DuelPhase::Playing {
                                 lobby_id,
                                 is_bot: false,
@@ -1457,8 +1597,46 @@ impl WordGameApp {
         if added > 0 {
             save_custom_words(&self.custom_words);
             self.rebuild_word_pool();
+            self.save.custom_words_count = self.custom_words.len() as u32;
+            if added >= 2 || self.custom_words.len() >= 25 {
+                self.save.imported_custom_list = true;
+            }
+            let unlocked = refresh_badges(&mut self.save);
+            save_to_disk(&self.save);
+            for b in unlocked {
+                self.push_toast(
+                    format!("ROZET KAZANILDI: {}!", b.title()),
+                    Color32::from_rgb(240, 175, 18),
+                );
+            }
         }
         added
+    }
+
+    fn send_energy_event_sync(&mut self, reason: &str, closed_by_app: bool, idle_secs: u64) {
+        let Some(base_url) = valid_firebase_url(&self.firebase_cfg) else {
+            return;
+        };
+        let now = unix_secs();
+        let (date_tr, time_tr) = energy_log::tr_date_time(now);
+        let board_id = energy_log::anonymous_board_id(&self.save.player_id);
+        let event_id = format!("{}_{}", self.session_event_id, reason);
+        let log = energy_log::EnergyLog {
+            event_id,
+            board_id,
+            school: self.save.school.clone(),
+            opened_at: self.opened_at_unix,
+            shutdown_at: now,
+            date_tr,
+            time_tr,
+            session_secs: self.app_started_at.elapsed().as_secs(),
+            idle_secs,
+            system_uptime_secs: energy_log::read_system_uptime_secs(),
+            reason: reason.to_string(),
+            closed_by_app,
+            app_version: APP_VERSION.to_string(),
+        };
+        energy_log::record_and_send_sync(&base_url, log);
     }
 
     fn save_now(&mut self) {
@@ -1870,6 +2048,8 @@ impl WordGameApp {
     fn toggle_hint(&mut self) {
         self.show_hint = !self.show_hint;
         if self.show_hint {
+            self.session_used_hint = true;
+            self.session_no_hint_correct = 0;
             if let Some(ref mut q) = self.current_q {
                 q.used_hint = true;
             }
@@ -1879,6 +2059,8 @@ impl WordGameApp {
     fn toggle_duel_hint(&mut self) {
         self.duel_show_hint = !self.duel_show_hint;
         if self.duel_show_hint {
+            self.session_used_hint = true;
+            self.session_no_hint_correct = 0;
             if let Some(ref mut q) = self.duel_q {
                 q.used_hint = true;
             }
@@ -2771,29 +2953,67 @@ impl WordGameApp {
     // ---------------- CIZIM: AYARLAR + OZEL KELIME + GUNCELLEME ----------------
 
     fn draw_settings(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        ui.add_space(12.0);
-        let card_rect = ui.available_rect_before_wrap();
+        ui.add_space(10.0);
+        let avail = ui.available_size();
+        let card_h = (avail.y - 8.0).max(300.0);
+        let card_w = avail.x.max(320.0);
         egui::Frame::none()
             .fill(Color32::WHITE)
             .rounding(Rounding::same(26.0))
-            .inner_margin(egui::Margin::symmetric(28.0, 20.0))
+            .inner_margin(egui::Margin::symmetric(24.0, 16.0))
             .show(ui, |ui| {
-                ui.set_min_height((card_rect.height() - 12.0).max(400.0));
+                ui.set_width((card_w - 48.0).max(272.0));
+                ui.set_max_height((card_h - 32.0).max(260.0));
                 ui.vertical_centered(|ui| {
                     ui.label(
                         egui::RichText::new("AYARLAR")
-                            .size(28.0)
+                            .size(26.0)
                             .strong()
                             .color(Color32::from_rgb(16, 18, 22)),
                     );
                 });
                 ui.add_space(8.0);
 
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    ui.columns(2, |cols| {
-                        // ================= SOL SUTUN =================
-                        let left = &mut cols[0];
-                        left.add_space(6.0);
+                let scroll_h = (card_h - 90.0).max(200.0);
+                egui::ScrollArea::vertical()
+                    .id_salt("settings_scroll")
+                    .max_height(scroll_h)
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        let inner_w = (ui.available_width() - 16.0).max(260.0);
+                        let two_col = inner_w >= 860.0;
+                        let col_gap = 20.0;
+                        let col_w = if two_col {
+                            ((inner_w - col_gap) * 0.5).floor()
+                        } else {
+                            inner_w
+                        };
+
+                        if two_col {
+                            ui.horizontal_top(|ui| {
+                                ui.allocate_ui(Vec2::new(col_w, 0.0), |ui| {
+                                    ui.vertical(|ui| self.draw_settings_left(ui, ctx, col_w));
+                                });
+                                ui.add_space(col_gap);
+                                ui.allocate_ui(Vec2::new(col_w, 0.0), |ui| {
+                                    ui.vertical(|ui| self.draw_settings_right(ui, col_w));
+                                });
+                            });
+                        } else {
+                            ui.vertical(|ui| {
+                                self.draw_settings_left(ui, ctx, col_w);
+                                ui.add_space(16.0);
+                                self.draw_settings_right(ui, col_w);
+                            });
+                        }
+                        ui.add_space(12.0);
+                    });
+            });
+    }
+
+    fn draw_settings_left(&mut self, left: &mut egui::Ui, ctx: &egui::Context, col_w: f32) {
+                            left.set_max_width(col_w);
+                            left.add_space(4.0);
 
                         if draw_toggle_row(
                             left,
@@ -3088,8 +3308,11 @@ impl WordGameApp {
                                 });
                         }
 
-                        // ================= SAG SUTUN =================
-                        let right = &mut cols[1];
+    }
+
+    // ================= SAG SUTUN =================
+    fn draw_settings_right(&mut self, right: &mut egui::Ui, col_w: f32) {
+                        right.set_max_width(col_w);
                         right.add_space(4.0);
 
                         let mut clicked_badge: Option<(BadgeId, bool)> = None;
@@ -3168,7 +3391,7 @@ impl WordGameApp {
                                 ui.add_space(8.0);
                                 let selected_now = self.save.selected_badge;
                                 let unlocked_snapshot = self.save.unlocked_badges.clone();
-                                let side_by_side = ui.available_width() >= 540.0;
+                                let side_by_side = ui.available_width() >= 455.0;
 
                                 let draw_grid = |ui: &mut egui::Ui,
                                                  app: &WordGameApp,
@@ -3176,10 +3399,10 @@ impl WordGameApp {
                                     egui::Frame::none()
                                         .fill(Color32::WHITE)
                                         .rounding(Rounding::same(14.0))
-                                        .inner_margin(egui::Margin::same(8.0))
+                                        .inner_margin(egui::Margin::same(6.0))
                                         .show(ui, |ui| {
                                             ui.vertical(|ui| {
-                                                ui.spacing_mut().item_spacing = Vec2::new(8.0, 8.0);
+                                                ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
                                                 for chunk in BadgeId::ALL.chunks(4) {
                                                     ui.horizontal(|ui| {
                                                         for &badge in chunk {
@@ -3188,7 +3411,7 @@ impl WordGameApp {
                                                             let selected = selected_now == badge;
                                                             let (brect, resp) = ui
                                                                 .allocate_exact_size(
-                                                                    Vec2::new(72.0, 74.0),
+                                                                    Vec2::new(64.0, 66.0),
                                                                     egui::Sense::click(),
                                                                 );
                                                             if selected {
@@ -3353,13 +3576,13 @@ impl WordGameApp {
                                 };
 
                                 if side_by_side {
+                                    ui.label(
+                                        egui::RichText::new("ROZETLER").strong().size(14.0),
+                                    );
+                                    ui.add_space(4.0);
                                     ui.horizontal_top(|ui| {
-                                        ui.label(
-                                            egui::RichText::new("ROZETLER").strong().size(15.0),
-                                        );
-                                        ui.add_space(6.0);
                                         draw_grid(ui, self, &mut clicked_badge);
-                                        ui.add_space(6.0);
+                                        ui.add_space(8.0);
                                         draw_selected_box(ui, self);
                                     });
                                 } else {
@@ -3457,48 +3680,52 @@ impl WordGameApp {
                                                     "{}",
                                                     self.save.total_answered
                                                 ))
-                                                .size(46.0)
+                                                .size(44.0)
                                                 .strong()
                                                 .color(Color32::from_rgb(82, 92, 224)),
                                             );
-                                            ui.add_space((ui.available_width() - 140.0).max(16.0));
-                                            ui.vertical(|ui| {
-                                                let gbox = egui::Frame::none()
-                                                    .fill(Color32::from_rgb(122, 186, 62))
-                                                    .rounding(Rounding::same(10.0))
-                                                    .inner_margin(egui::Margin::symmetric(
-                                                        18.0, 4.0,
-                                                    ));
-                                                gbox.show(ui, |ui| {
-                                                    ui.label(
-                                                        egui::RichText::new(format!(
-                                                            "{}",
-                                                            self.save.total_correct
-                                                        ))
-                                                        .size(22.0)
-                                                        .strong()
-                                                        .color(Color32::WHITE),
-                                                    );
-                                                });
-                                                ui.add_space(4.0);
-                                                let rbox = egui::Frame::none()
-                                                    .fill(Color32::from_rgb(220, 28, 48))
-                                                    .rounding(Rounding::same(10.0))
-                                                    .inner_margin(egui::Margin::symmetric(
-                                                        18.0, 4.0,
-                                                    ));
-                                                rbox.show(ui, |ui| {
-                                                    ui.label(
-                                                        egui::RichText::new(format!(
-                                                            "{}",
-                                                            self.save.total_wrong
-                                                        ))
-                                                        .size(22.0)
-                                                        .strong()
-                                                        .color(Color32::WHITE),
-                                                    );
-                                                });
-                                            });
+                                            ui.with_layout(
+                                                egui::Layout::right_to_left(egui::Align::Center),
+                                                |ui| {
+                                                    ui.vertical(|ui| {
+                                                        let gbox = egui::Frame::none()
+                                                            .fill(Color32::from_rgb(122, 186, 62))
+                                                            .rounding(Rounding::same(10.0))
+                                                            .inner_margin(egui::Margin::symmetric(
+                                                                18.0, 4.0,
+                                                            ));
+                                                        gbox.show(ui, |ui| {
+                                                            ui.label(
+                                                                egui::RichText::new(format!(
+                                                                    "{}",
+                                                                    self.save.total_correct
+                                                                ))
+                                                                .size(22.0)
+                                                                .strong()
+                                                                .color(Color32::WHITE),
+                                                            );
+                                                        });
+                                                        ui.add_space(4.0);
+                                                        let rbox = egui::Frame::none()
+                                                            .fill(Color32::from_rgb(220, 28, 48))
+                                                            .rounding(Rounding::same(10.0))
+                                                            .inner_margin(egui::Margin::symmetric(
+                                                                18.0, 4.0,
+                                                            ));
+                                                        rbox.show(ui, |ui| {
+                                                            ui.label(
+                                                                egui::RichText::new(format!(
+                                                                    "{}",
+                                                                    self.save.total_wrong
+                                                                ))
+                                                                .size(22.0)
+                                                                .strong()
+                                                                .color(Color32::WHITE),
+                                                            );
+                                                        });
+                                                    });
+                                                },
+                                            );
                                         });
                                     });
 
@@ -3511,50 +3738,57 @@ impl WordGameApp {
                                     .show(ui, |ui| {
                                         ui.horizontal(|ui| {
                                             let (rr, _) = ui.allocate_exact_size(
-                                                Vec2::splat(58.0),
+                                                Vec2::splat(54.0),
                                                 egui::Sense::hover(),
                                             );
                                             draw_faceit_ring(
                                                 ui.painter(),
                                                 rr.center(),
-                                                26.0,
+                                                24.0,
                                                 self.save.elo,
                                             );
                                             ui.label(
                                                 egui::RichText::new(format!("{}", self.save.elo))
-                                                    .size(38.0)
+                                                    .size(34.0)
                                                     .strong()
                                                     .color(Color32::from_rgb(245, 196, 22)),
                                             );
-                                            ui.add_space((ui.available_width() - 148.0).max(12.0));
-                                            egui::Frame::none()
-                                                .fill(Color32::from_rgb(206, 206, 208))
-                                                .rounding(Rounding::same(12.0))
-                                                .inner_margin(egui::Margin::symmetric(14.0, 6.0))
-                                                .show(ui, |ui| {
-                                                    ui.vertical_centered(|ui| {
-                                                        ui.label(
-                                                            egui::RichText::new("ELO REKORU")
-                                                                .size(11.0)
-                                                                .strong(),
-                                                        );
-                                                        ui.label(
-                                                            egui::RichText::new(format!(
-                                                                "{}",
-                                                                self.save.peak_elo
-                                                            ))
-                                                            .size(24.0)
-                                                            .strong()
-                                                            .color(Color32::from_rgb(218, 28, 48)),
-                                                        );
-                                                    });
-                                                });
+                                            ui.with_layout(
+                                                egui::Layout::right_to_left(egui::Align::Center),
+                                                |ui| {
+                                                    egui::Frame::none()
+                                                        .fill(Color32::from_rgb(206, 206, 208))
+                                                        .rounding(Rounding::same(12.0))
+                                                        .inner_margin(egui::Margin::symmetric(
+                                                            12.0, 6.0,
+                                                        ))
+                                                        .show(ui, |ui| {
+                                                            ui.vertical_centered(|ui| {
+                                                                ui.label(
+                                                                    egui::RichText::new(
+                                                                        "ELO REKORU",
+                                                                    )
+                                                                    .size(11.0)
+                                                                    .strong(),
+                                                                );
+                                                                ui.label(
+                                                                    egui::RichText::new(format!(
+                                                                        "{}",
+                                                                        self.save.peak_elo
+                                                                    ))
+                                                                    .size(22.0)
+                                                                    .strong()
+                                                                    .color(Color32::from_rgb(
+                                                                        218, 28, 48,
+                                                                    )),
+                                                                );
+                                                            });
+                                                        });
+                                                },
+                                            );
                                         });
                                     });
                             });
-                    });
-                });
-            });
     }
 
     fn draw_custom_words_panel(&mut self, ui: &mut egui::Ui) {
@@ -4280,8 +4514,10 @@ impl eframe::App for WordGameApp {
                         .unwrap_or(true);
                     if should_try {
                         self.save_now();
+                        self.send_energy_event_sync("auto_idle", true, elapsed);
                         match sys_integration::shutdown_system() {
                             Ok(()) => {
+                                self.energy_shutdown_logged = true;
                                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                                 return;
                             }
@@ -4292,6 +4528,8 @@ impl eframe::App for WordGameApp {
                     }
                 } else {
                     self.save_now();
+                    self.send_energy_event_sync("auto_idle", true, elapsed);
+                    self.energy_shutdown_logged = true;
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                     return;
                 }
@@ -4369,6 +4607,15 @@ impl eframe::App for WordGameApp {
                                             .clicked()
                                         {
                                             self.last_activity = Instant::now();
+                                            self.save.saved_last_second = true;
+                                            let unlocked = refresh_badges(&mut self.save);
+                                            self.save_now();
+                                            for b in unlocked {
+                                                self.push_toast(
+                                                    format!("ROZET KAZANILDI: {}!", b.title()),
+                                                    Color32::from_rgb(240, 175, 18),
+                                                );
+                                            }
                                         }
                                     });
                                 });
@@ -4402,21 +4649,46 @@ impl eframe::App for WordGameApp {
             }
         });
         if let Some((msg, color)) = active_toast {
+            let max_w = (ctx.screen_rect().width() * 0.82).clamp(240.0, 900.0);
             egui::Area::new(egui::Id::new("toast_area"))
                 .anchor(Align2::CENTER_TOP, [0.0, 86.0])
+                .movable(false)
+                .interactable(false)
                 .order(egui::Order::Foreground)
                 .show(ctx, |ui| {
+                    let font = FontId::proportional(15.0);
+                    let single_w = ui
+                        .painter()
+                        .layout_no_wrap(msg.clone(), font, Color32::WHITE)
+                        .size()
+                        .x;
                     egui::Frame::none()
                         .fill(color)
                         .rounding(Rounding::same(18.0))
-                        .inner_margin(egui::Margin::symmetric(18.0, 8.0))
+                        .inner_margin(egui::Margin::symmetric(20.0, 9.0))
                         .show(ui, |ui| {
-                            ui.label(
-                                egui::RichText::new(&msg)
-                                    .size(15.0)
-                                    .strong()
-                                    .color(Color32::WHITE),
-                            );
+                            if single_w <= max_w {
+                                ui.add(
+                                    egui::Label::new(
+                                        egui::RichText::new(&msg)
+                                            .size(15.0)
+                                            .strong()
+                                            .color(Color32::WHITE),
+                                    )
+                                    .wrap_mode(egui::TextWrapMode::Extend),
+                                );
+                            } else {
+                                ui.set_max_width(max_w);
+                                ui.add(
+                                    egui::Label::new(
+                                        egui::RichText::new(&msg)
+                                            .size(15.0)
+                                            .strong()
+                                            .color(Color32::WHITE),
+                                    )
+                                    .wrap(),
+                                );
+                            }
                         });
                 });
             ctx.request_repaint_after(Duration::from_millis(120));
@@ -4427,6 +4699,11 @@ impl eframe::App for WordGameApp {
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         self.save_now();
+        if !self.energy_shutdown_logged && !self.energy_exit_logged {
+            self.energy_exit_logged = true;
+            let idle_secs = self.last_activity.elapsed().as_secs();
+            self.send_energy_event_sync("manual_exit", false, idle_secs);
+        }
     }
 }
 
@@ -5797,6 +6074,14 @@ fn load_window_icon() -> Option<std::sync::Arc<egui::IconData>> {
         }
     }
     None
+}
+
+fn is_morning_tr(unix_secs: u64) -> bool {
+    let tr = unix_secs as i64 + 3 * 3600;
+    let day_secs = tr.rem_euclid(86_400);
+    let hour = day_secs / 3600;
+    let minute = (day_secs % 3600) / 60;
+    hour < 8 || (hour == 8 && minute < 30)
 }
 
 fn main() -> eframe::Result<()> {
