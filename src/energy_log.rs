@@ -64,8 +64,8 @@ pub fn read_system_uptime_secs() -> Option<u64> {
 /// Okul saati penceresi: 08:15 - 15:50 (Turkiye UTC+3)
 pub const SCHOOL_WINDOW_START_SECS: i64 = 8 * 3600 + 15 * 60; // 08:15
 pub const SCHOOL_WINDOW_END_SECS: i64 = 15 * 3600 + 50 * 60; // 15:50
-/// Ortalama Pardus ETAP etkilesimli tahta aktif guc tuketimi (kW)
-pub const BOARD_POWER_KW: f64 = 0.18;
+/// Ortalama Pardus ETAP etkilesimli tahta aktif guc tuketimi (kW) — 35 W
+pub const BOARD_POWER_KW: f64 = 0.035;
 
 /// Verilen [start_unix, end_unix] araliginin gunluk 08:15-15:50 (UTC+3) penceresiyle
 /// kesisen toplam saniyesini hesaplar. Hafta sonlarini (Cmt/Paz) haric tutar.
