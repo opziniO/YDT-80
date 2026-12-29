@@ -21,7 +21,9 @@ pub struct EnergyLog {
     pub session_secs: u64,
     pub idle_secs: u64,
     pub system_uptime_secs: Option<u64>,
-    pub reason: String, // "auto_idle" | "manual_exit"
+    pub reason: String, // "session_start" | "auto_idle" | "manual_exit"
+    #[serde(default)]
+    pub closed_by_app: bool,
     pub app_version: String,
 }
 
@@ -144,6 +146,13 @@ pub fn record_and_send_sync(base_url: &str, log: EnergyLog) -> bool {
         save_pending(&pending);
     }
     false
+}
+
+/// Arka planda (UI'i bloklamadan) bir enerji kaydi yollar; basarisizsa kuyruga alir
+pub fn spawn_send_async(base_url: String, log: EnergyLog) {
+    thread::spawn(move || {
+        let _ = record_and_send_sync(&base_url, log);
+    });
 }
 
 /// Oyun acilisinda kuyruktaki gonderilememis kayitlari arka planda yollar
