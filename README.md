@@ -20,6 +20,25 @@
 
 ---
 
+## Ekran Görüntüleri
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="50%">
+        <img src="assets/duello.png" alt="1v1 Düello Lobisi" width="100%" />
+        <br><sub><b>1v1 Düello Lobisi (1000 HP)</b></sub>
+      </td>
+      <td align="center" width="50%">
+        <img src="assets/ayarlar.png" alt="Ayarlar ve Rozetler" width="100%" />
+        <br><sub><b>Ayarlar, Zil Saatleri ve Rozet Vitrini</b></sub>
+      </td>
+    </tr>
+  </table>
+</div>
+
+---
+
 ## Öne Çıkan Özellikler
 
 * **Zengin Kelime Havuzu + Özel `.txt` Desteği:** A1'den IELTS 9.5 seviyesine uzanan temel havuzun yanında, `kelime ; anlam ; örnek cümle ; B1` formatında kendi listeni tek tıkla içe aktarabilirsin.
