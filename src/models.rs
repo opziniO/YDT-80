@@ -308,6 +308,29 @@ pub struct SaveData {
     pub weekly_correct: u8,
     #[serde(default)]
     pub weekly_time_ms: u32,
+    // 13 yeni basarim takip alanlari
+    #[serde(default)]
+    pub bot_win_streak: u32,
+    #[serde(default)]
+    pub online_duel_win_streak: u32,
+    #[serde(default)]
+    pub fill_blank_correct: u32,
+    #[serde(default)]
+    pub academic_correct: u32,
+    #[serde(default)]
+    pub morning_answered: u32,
+    #[serde(default)]
+    pub saved_last_second: bool,
+    #[serde(default)]
+    pub imported_custom_list: bool,
+    #[serde(default)]
+    pub custom_words_count: u32,
+    #[serde(default)]
+    pub clutch_won: bool,
+    #[serde(default)]
+    pub flawless_duel_won: bool,
+    #[serde(default)]
+    pub pure_talent_unlocked: bool,
 }
 
 impl Default for SaveData {
@@ -344,6 +367,17 @@ impl Default for SaveData {
             last_weekly_submitted_key: None,
             weekly_correct: 0,
             weekly_time_ms: 0,
+            bot_win_streak: 0,
+            online_duel_win_streak: 0,
+            fill_blank_correct: 0,
+            academic_correct: 0,
+            morning_answered: 0,
+            saved_last_second: false,
+            imported_custom_list: false,
+            custom_words_count: 0,
+            clutch_won: false,
+            flawless_duel_won: false,
+            pure_talent_unlocked: false,
         }
     }
 }
