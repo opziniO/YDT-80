@@ -314,18 +314,47 @@ impl WordGameApp {
 
         let firebase_cfg = load_firebase_config();
         let opened_at_unix = unix_secs();
+        let (today_tr, time_tr) = energy_log::tr_date_time(opened_at_unix);
+        // Onceki kapanistan bu acilisa kadar 08:15-15:50 arasinda kapali kalinan sureyi ekle
+        if save.energy_today_date_tr != today_tr {
+            save.energy_today_date_tr = today_tr.clone();
+            save.energy_saved_secs_today = 0;
+            save_changed = true;
+        }
+        if save.energy_last_shutdown_unix > 0 && opened_at_unix > save.energy_last_shutdown_unix {
+            let added_total = energy_log::school_window_overlap_secs(
+                save.energy_last_shutdown_unix,
+                opened_at_unix,
+            );
+            if added_total > 0 {
+                save.energy_saved_secs_total =
+                    save.energy_saved_secs_total.saturating_add(added_total);
+                // Bugune dusen kismi ayrica kaydet
+                let today_start_tr = (opened_at_unix as i64 + 3 * 3600).div_euclid(86_400) * 86_400 - 3 * 3600;
+                let today_start_unix = today_start_tr.max(0) as u64;
+                let added_today = energy_log::school_window_overlap_secs(
+                    save.energy_last_shutdown_unix.max(today_start_unix),
+                    opened_at_unix,
+                );
+                save.energy_saved_secs_today =
+                    save.energy_saved_secs_today.saturating_add(added_today);
+                save_changed = true;
+            }
+        }
+        if save_changed {
+            save_to_disk(&save);
+        }
         let board_id = energy_log::anonymous_board_id(&save.player_id);
         let session_event_id = format!("{}_{}", opened_at_unix, board_id);
         if let Some(base_url) = valid_firebase_url(&firebase_cfg) {
             energy_log::spawn_flush_pending(base_url.clone());
-            let (date_tr, time_tr) = energy_log::tr_date_time(opened_at_unix);
             let start_log = energy_log::EnergyLog {
                 event_id: session_event_id.clone(),
                 board_id,
                 school: save.school.clone(),
                 opened_at: opened_at_unix,
                 shutdown_at: opened_at_unix,
-                date_tr,
+                date_tr: today_tr,
                 time_tr,
                 session_secs: 0,
                 idle_secs: 0,
@@ -1614,10 +1643,18 @@ impl WordGameApp {
     }
 
     fn send_energy_event_sync(&mut self, reason: &str, closed_by_app: bool, idle_secs: u64) {
+        let now = unix_secs();
+        self.save.energy_last_shutdown_unix = now;
+        self.save.energy_last_shutdown_by_app = closed_by_app;
+        if closed_by_app {
+            self.save.energy_auto_shutdown_count =
+                self.save.energy_auto_shutdown_count.saturating_add(1);
+        }
+        save_to_disk(&self.save);
+
         let Some(base_url) = valid_firebase_url(&self.firebase_cfg) else {
             return;
         };
-        let now = unix_secs();
         let (date_tr, time_tr) = energy_log::tr_date_time(now);
         let board_id = energy_log::anonymous_board_id(&self.save.player_id);
         let event_id = format!("{}_{}", self.session_event_id, reason);
@@ -3012,6 +3049,7 @@ impl WordGameApp {
     }
 
     fn draw_settings_left(&mut self, left: &mut egui::Ui, ctx: &egui::Context, col_w: f32) {
+                            left.set_width(col_w);
                             left.set_max_width(col_w);
                             left.add_space(4.0);
 
@@ -3225,6 +3263,54 @@ impl WordGameApp {
                                 );
                             });
 
+                        // TUBITAK 2204-A ENERJI TASARRUFU KARTI (08:15 - 15:50)
+                        left.add_space(12.0);
+                        let today_mins = self.save.energy_saved_secs_today / 60;
+                        let total_mins = self.save.energy_saved_secs_total / 60;
+                        let today_kwh = energy_log::secs_to_kwh(self.save.energy_saved_secs_today);
+                        let total_kwh = energy_log::secs_to_kwh(self.save.energy_saved_secs_total);
+                        egui::Frame::none()
+                            .fill(Color32::from_rgb(228, 245, 232))
+                            .rounding(Rounding::same(16.0))
+                            .inner_margin(egui::Margin::symmetric(14.0, 11.0))
+                            .show(left, |ui| {
+                                ui.set_width((col_w - 28.0).max(200.0));
+                                ui.label(
+                                    egui::RichText::new("⚡ ENERJİ TASARRUFU (08:15 – 15:50)")
+                                        .size(13.0)
+                                        .strong()
+                                        .color(Color32::from_rgb(20, 92, 42)),
+                                );
+                                ui.add_space(4.0);
+                                ui.label(
+                                    egui::RichText::new(format!(
+                                        "Bugün kapalı: {} dk (~{:.3} kWh)",
+                                        today_mins, today_kwh
+                                    ))
+                                    .size(13.0)
+                                    .strong()
+                                    .color(Color32::from_rgb(24, 62, 34)),
+                                );
+                                ui.label(
+                                    egui::RichText::new(format!(
+                                        "Toplam kapalı: {} sa {} dk (~{:.3} kWh) • Otomatik kapatma: {} kez",
+                                        total_mins / 60,
+                                        total_mins % 60,
+                                        total_kwh,
+                                        self.save.energy_auto_shutdown_count
+                                    ))
+                                    .size(12.0)
+                                    .color(Color32::from_rgb(42, 78, 52)),
+                                );
+                                ui.label(
+                                    egui::RichText::new(
+                                        "Varsayım: Pardus ETAP tahta ortalama ~180 W (0.18 kW).",
+                                    )
+                                    .size(10.5)
+                                    .color(Color32::from_rgb(76, 108, 84)),
+                                );
+                            });
+
                         // OZEL KELIME YONETIMI
                         left.add_space(12.0);
                         left.horizontal_wrapped(|ui| {
@@ -3312,6 +3398,7 @@ impl WordGameApp {
 
     // ================= SAG SUTUN =================
     fn draw_settings_right(&mut self, right: &mut egui::Ui, col_w: f32) {
+                        right.set_width(col_w);
                         right.set_max_width(col_w);
                         right.add_space(4.0);
 
@@ -3391,7 +3478,27 @@ impl WordGameApp {
                                 ui.add_space(8.0);
                                 let selected_now = self.save.selected_badge;
                                 let unlocked_snapshot = self.save.unlocked_badges.clone();
-                                let side_by_side = ui.available_width() >= 455.0;
+                                // Cizimdeki gibi genis yatay rozet paneli (7x3) + en sagda kare SECILEN kutusu
+                                let sel_box_w = 104.0;
+                                let avail_badge_w = ui.available_width();
+                                let side_by_side = avail_badge_w >= 430.0;
+                                let grid_outer_w = if side_by_side {
+                                    (avail_badge_w - sel_box_w - 10.0).max(300.0)
+                                } else {
+                                    avail_badge_w.max(260.0)
+                                };
+                                let per_row = if grid_outer_w >= 440.0 {
+                                    7usize
+                                } else if grid_outer_w >= 370.0 {
+                                    6usize
+                                } else {
+                                    5usize
+                                };
+                                let gap = 5.0;
+                                let cell_w = (((grid_outer_w - 12.0) - gap * (per_row as f32 - 1.0))
+                                    / per_row as f32)
+                                    .clamp(48.0, 68.0);
+                                let cell_h = (cell_w * 1.04).clamp(54.0, 68.0);
 
                                 let draw_grid = |ui: &mut egui::Ui,
                                                  app: &WordGameApp,
@@ -3401,9 +3508,10 @@ impl WordGameApp {
                                         .rounding(Rounding::same(14.0))
                                         .inner_margin(egui::Margin::same(6.0))
                                         .show(ui, |ui| {
+                                            ui.set_width((grid_outer_w - 12.0).max(240.0));
                                             ui.vertical(|ui| {
-                                                ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
-                                                for chunk in BadgeId::ALL.chunks(4) {
+                                                ui.spacing_mut().item_spacing = Vec2::new(gap, gap);
+                                                for chunk in BadgeId::ALL.chunks(per_row) {
                                                     ui.horizontal(|ui| {
                                                         for &badge in chunk {
                                                             let unlocked =
@@ -3411,7 +3519,7 @@ impl WordGameApp {
                                                             let selected = selected_now == badge;
                                                             let (brect, resp) = ui
                                                                 .allocate_exact_size(
-                                                                    Vec2::new(64.0, 66.0),
+                                                                    Vec2::new(cell_w, cell_h),
                                                                     egui::Sense::click(),
                                                                 );
                                                             if selected {
@@ -3441,12 +3549,13 @@ impl WordGameApp {
                                                                     ),
                                                                 );
                                                             }
+                                                            let icon_sz = (cell_w * 0.56).clamp(26.0, 38.0);
                                                             let icon_rect = Rect::from_center_size(
                                                                 Pos2::new(
                                                                     brect.center().x,
-                                                                    brect.top() + 24.0,
+                                                                    brect.top() + icon_sz * 0.5 + 5.0,
                                                                 ),
-                                                                Vec2::splat(38.0),
+                                                                Vec2::splat(icon_sz),
                                                             );
                                                             app.draw_badge_icon(
                                                                 ui.painter(),
@@ -3672,60 +3781,108 @@ impl WordGameApp {
                                 egui::Frame::none()
                                     .fill(Color32::WHITE)
                                     .rounding(Rounding::same(16.0))
-                                    .inner_margin(egui::Margin::symmetric(16.0, 10.0))
+                                    .inner_margin(egui::Margin::symmetric(16.0, 12.0))
                                     .show(ui, |ui| {
+                                        let total_q = self.save.total_answered.max(1) as f32;
+                                        let ok_ratio =
+                                            (self.save.total_correct as f32 / total_q).clamp(0.0, 1.0);
+                                        let bad_ratio =
+                                            (self.save.total_wrong as f32 / total_q).clamp(0.0, 1.0);
                                         ui.horizontal(|ui| {
-                                            ui.label(
-                                                egui::RichText::new(format!(
-                                                    "{}",
-                                                    self.save.total_answered
-                                                ))
-                                                .size(44.0)
-                                                .strong()
-                                                .color(Color32::from_rgb(82, 92, 224)),
+                                            ui.add_sized(
+                                                [120.0, 64.0],
+                                                egui::Label::new(
+                                                    egui::RichText::new(format!(
+                                                        "{}",
+                                                        self.save.total_answered
+                                                    ))
+                                                    .size(46.0)
+                                                    .strong()
+                                                    .color(Color32::from_rgb(82, 92, 224)),
+                                                ),
                                             );
-                                            ui.with_layout(
-                                                egui::Layout::right_to_left(egui::Align::Center),
-                                                |ui| {
-                                                    ui.vertical(|ui| {
-                                                        let gbox = egui::Frame::none()
-                                                            .fill(Color32::from_rgb(122, 186, 62))
-                                                            .rounding(Rounding::same(10.0))
-                                                            .inner_margin(egui::Margin::symmetric(
-                                                                18.0, 4.0,
-                                                            ));
-                                                        gbox.show(ui, |ui| {
-                                                            ui.label(
-                                                                egui::RichText::new(format!(
-                                                                    "{}",
-                                                                    self.save.total_correct
-                                                                ))
-                                                                .size(22.0)
-                                                                .strong()
-                                                                .color(Color32::WHITE),
+                                            ui.add_space(10.0);
+                                            ui.vertical(|ui| {
+                                                let bar_w =
+                                                    (ui.available_width() - 78.0).clamp(90.0, 260.0);
+                                                let draw_stat_bar =
+                                                    |ui: &mut egui::Ui,
+                                                     count: u64,
+                                                     ratio: f32,
+                                                     color: Color32,
+                                                     track: Color32| {
+                                                        ui.horizontal(|ui| {
+                                                            egui::Frame::none()
+                                                                .fill(color)
+                                                                .rounding(Rounding::same(10.0))
+                                                                .inner_margin(
+                                                                    egui::Margin::symmetric(
+                                                                        10.0, 4.0,
+                                                                    ),
+                                                                )
+                                                                .show(ui, |ui| {
+                                                                    ui.set_min_width(48.0);
+                                                                    ui.vertical_centered(|ui| {
+                                                                        ui.label(
+                                                                            egui::RichText::new(
+                                                                                format!("{}", count),
+                                                                            )
+                                                                            .size(20.0)
+                                                                            .strong()
+                                                                            .color(Color32::WHITE),
+                                                                        );
+                                                                    });
+                                                                });
+                                                            ui.add_space(6.0);
+                                                            let (trect, _) = ui
+                                                                .allocate_exact_size(
+                                                                    Vec2::new(bar_w, 16.0),
+                                                                    egui::Sense::hover(),
+                                                                );
+                                                            ui.painter().rect_filled(
+                                                                trect,
+                                                                Rounding::same(8.0),
+                                                                track,
                                                             );
+                                                            let fill_w = (trect.width() * ratio)
+                                                                .max(if count > 0 {
+                                                                    14.0
+                                                                } else {
+                                                                    0.0
+                                                                });
+                                                            if fill_w > 0.0 {
+                                                                let frect = Rect::from_min_size(
+                                                                    trect.min,
+                                                                    Vec2::new(
+                                                                        fill_w,
+                                                                        trect.height(),
+                                                                    ),
+                                                                );
+                                                                ui.painter().rect_filled(
+                                                                    frect,
+                                                                    Rounding::same(8.0),
+                                                                    color,
+                                                                );
+                                                            }
                                                         });
-                                                        ui.add_space(4.0);
-                                                        let rbox = egui::Frame::none()
-                                                            .fill(Color32::from_rgb(220, 28, 48))
-                                                            .rounding(Rounding::same(10.0))
-                                                            .inner_margin(egui::Margin::symmetric(
-                                                                18.0, 4.0,
-                                                            ));
-                                                        rbox.show(ui, |ui| {
-                                                            ui.label(
-                                                                egui::RichText::new(format!(
-                                                                    "{}",
-                                                                    self.save.total_wrong
-                                                                ))
-                                                                .size(22.0)
-                                                                .strong()
-                                                                .color(Color32::WHITE),
-                                                            );
-                                                        });
-                                                    });
-                                                },
-                                            );
+                                                    };
+
+                                                draw_stat_bar(
+                                                    ui,
+                                                    self.save.total_correct,
+                                                    ok_ratio,
+                                                    Color32::from_rgb(122, 186, 62),
+                                                    Color32::from_rgb(230, 242, 218),
+                                                );
+                                                ui.add_space(6.0);
+                                                draw_stat_bar(
+                                                    ui,
+                                                    self.save.total_wrong,
+                                                    bad_ratio,
+                                                    Color32::from_rgb(220, 28, 48),
+                                                    Color32::from_rgb(248, 224, 228),
+                                                );
+                                            });
                                         });
                                     });
 
@@ -5184,12 +5341,13 @@ fn draw_toggle_row(ui: &mut egui::Ui, label: &str, value: &mut bool) -> bool {
     let row_h = 38.0;
     let (row_rect, _) = ui.allocate_exact_size(Vec2::new(total_w, row_h), egui::Sense::hover());
 
-    // Sol tarafta sabit alan icinde yazi
+    // Sol tarafta sabit alan icinde sola yasli yazi
     let label_rect = Rect::from_min_max(
         row_rect.min,
         Pos2::new((row_rect.right() - size.x - 16.0).max(row_rect.left() + 100.0), row_rect.bottom()),
     );
     ui.allocate_ui_at_rect(label_rect, |ui| {
+        ui.set_min_width(label_rect.width());
         ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
             ui.add(
                 egui::Label::new(
@@ -5203,9 +5361,9 @@ fn draw_toggle_row(ui: &mut egui::Ui, label: &str, value: &mut bool) -> bool {
         });
     });
 
-    // Sag kenara sabitlenmis switch
+    // Sag kenara tam yaslanmis ON/OFF switch
     let rect = Rect::from_center_size(
-        Pos2::new(row_rect.right() - size.x * 0.5 - 4.0, row_rect.center().y),
+        Pos2::new(row_rect.right() - size.x * 0.5, row_rect.center().y),
         size,
     );
     let resp = ui.interact(
