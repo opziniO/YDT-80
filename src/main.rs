@@ -3304,7 +3304,7 @@ impl WordGameApp {
                                 );
                                 ui.label(
                                     egui::RichText::new(
-                                        "Varsayım: Pardus ETAP tahta ortalama ~180 W (0.18 kW).",
+                                        "Varsayım: Ortalama güç tüketimi ~35 W (0.035 kW).",
                                     )
                                     .size(10.5)
                                     .color(Color32::from_rgb(76, 108, 84)),
