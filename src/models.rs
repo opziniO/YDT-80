@@ -331,6 +331,19 @@ pub struct SaveData {
     pub flawless_duel_won: bool,
     #[serde(default)]
     pub pure_talent_unlocked: bool,
+    // TUBITAK 2204-A enerji tasarrufu takibi (08:15 - 15:50)
+    #[serde(default)]
+    pub energy_last_shutdown_unix: u64,
+    #[serde(default)]
+    pub energy_last_shutdown_by_app: bool,
+    #[serde(default)]
+    pub energy_saved_secs_total: u64,
+    #[serde(default)]
+    pub energy_saved_secs_today: u64,
+    #[serde(default)]
+    pub energy_today_date_tr: String,
+    #[serde(default)]
+    pub energy_auto_shutdown_count: u32,
 }
 
 impl Default for SaveData {
@@ -378,6 +391,12 @@ impl Default for SaveData {
             clutch_won: false,
             flawless_duel_won: false,
             pure_talent_unlocked: false,
+            energy_last_shutdown_unix: 0,
+            energy_last_shutdown_by_app: false,
+            energy_saved_secs_total: 0,
+            energy_saved_secs_today: 0,
+            energy_today_date_tr: String::new(),
+            energy_auto_shutdown_count: 0,
         }
     }
 }
