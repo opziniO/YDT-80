@@ -275,6 +275,52 @@ pub fn refresh_badges(save: &mut SaveData) -> Vec<BadgeId> {
         }
     }
 
+    // 13 yeni basarim
+    if save.clutch_won {
+        unlock(BadgeId::ClutchUstasi, &mut save.unlocked_badges);
+    }
+    if save.flawless_duel_won {
+        unlock(BadgeId::CiziksizZafer, &mut save.unlocked_badges);
+    }
+    if save.bot_win_streak >= 5 {
+        unlock(BadgeId::BotAvcisi, &mut save.unlocked_badges);
+    }
+    if save.online_duel_win_streak >= 3 {
+        unlock(BadgeId::ArenaSerisi, &mut save.unlocked_badges);
+    }
+    if save.elo >= 4000 || save.peak_elo >= 4000 {
+        unlock(BadgeId::EightyOfEighty, &mut save.unlocked_badges);
+    }
+    if save.best_streak >= 20 || save.streak >= 20 {
+        unlock(BadgeId::AlevAldi, &mut save.unlocked_badges);
+    }
+    if save.pure_talent_unlocked {
+        unlock(BadgeId::SafYetenek, &mut save.unlocked_badges);
+    }
+    if save.fill_blank_correct >= 100 {
+        unlock(BadgeId::BaglamUstasi, &mut save.unlocked_badges);
+    }
+    let redeemed_errors = save
+        .word_stats
+        .values()
+        .filter(|ws| ws.wrong > 0 && ws.correct > 0)
+        .count();
+    if redeemed_errors >= 50 {
+        unlock(BadgeId::HataAvcisi, &mut save.unlocked_badges);
+    }
+    if save.imported_custom_list || save.custom_words_count >= 25 {
+        unlock(BadgeId::KendiMufredati, &mut save.unlocked_badges);
+    }
+    if save.academic_correct >= 50 {
+        unlock(BadgeId::AkademikZihin, &mut save.unlocked_badges);
+    }
+    if save.saved_last_second {
+        unlock(BadgeId::SonSaniyeKurtarisi, &mut save.unlocked_badges);
+    }
+    if save.morning_answered >= 10 {
+        unlock(BadgeId::Sabahci, &mut save.unlocked_badges);
+    }
+
     newly
 }
 
