@@ -4640,17 +4640,21 @@ impl eframe::App for WordGameApp {
 
         if self.save.settings.auto_close_idle {
             let has_activity = ctx.input(|i| {
-                i.pointer.any_down()
-                    || i.pointer.any_pressed()
-                    || i.pointer.any_released()
-                    || i.pointer.delta().length_sq() > 4.0
-                    || i.raw_scroll_delta.length_sq() > 0.0
+                i.pointer.any_pressed()
+                    || i.pointer.delta().length_sq() > 64.0
+                    || i.raw_scroll_delta.length_sq() > 1.0
                     || i.events.iter().any(|e| {
                         matches!(
                             e,
-                            egui::Event::Key { .. }
-                                | egui::Event::Text(_)
-                                | egui::Event::Touch { .. }
+                            egui::Event::Key {
+                                pressed: true,
+                                repeat: false,
+                                ..
+                            } | egui::Event::Text(_)
+                                | egui::Event::Touch {
+                                    phase: egui::TouchPhase::Start,
+                                    ..
+                                }
                         )
                     })
             });
